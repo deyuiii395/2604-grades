@@ -99,6 +99,13 @@
 .distribution-table caption{text-align:left;font-size:11px;font-weight:650;color:#38584e;margin-bottom:8px}
 .distribution-table th,.distribution-table td{padding:7px 3px}
 .distribution-table th:first-child,.distribution-table td:first-child{white-space:nowrap}
+.grade-label{color:#247965;font-weight:650}
+.grade-wrap{margin:8px 0 14px}
+.grade-table{table-layout:fixed;font-size:10px}
+.grade-table th,.grade-table td{padding:6px 3px}
+.grade-table td:first-child{color:#247965}
+.core-subjectgrid .grade-table{font-size:9px}
+.core-subjectgrid .grade-table th,.core-subjectgrid .grade-table td{padding:5px 2px}
 
 @media screen{.growth-report,#print-batch{display:none!important}}
 @media print{
