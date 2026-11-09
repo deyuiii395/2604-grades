@@ -68,24 +68,27 @@
 .subjectgrid .star-card{margin:20px 0 0;padding:16px}
 .subjectgrid .star-card h3{font-size:14px;margin:0}
 .core-subject-scroll{width:100%}
-.core-subjectgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0}
-.core-subjectgrid>.card{min-width:0;padding:14px;margin-bottom:14px}
-.core-subjectgrid .sectionhead{gap:5px;flex-wrap:wrap}
-.core-subjectgrid .big{font-size:27px;margin:12px 0}
-.core-subjectgrid .mini{gap:12px;flex-wrap:wrap}
-.core-subjectgrid .mini b{font-size:16px;margin-top:3px}
-.core-subjectgrid .distribution-chart{margin:6px 0 8px}
-.core-subjectgrid .distribution-legend{gap:8px;font-size:10px}
-.core-subjectgrid .distribution-table{table-layout:fixed;font-size:9px;line-height:1.3}
-.core-subjectgrid .distribution-table th,.core-subjectgrid .distribution-table td{padding:5px 2px;overflow-wrap:anywhere}
-.core-subjectgrid .distribution-table th:first-child,.core-subjectgrid .distribution-table td:first-child{white-space:normal}
-.core-subjectgrid .tablewrap{overflow:visible}
-.core-subjectgrid .star-card{margin-top:12px;padding:10px}
+.core-subjectgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;min-width:0}
+.core-subjectgrid>.card{min-width:0;padding:22px;margin-bottom:18px}
+.core-subjectgrid .sectionhead{gap:10px;flex-wrap:wrap}
+.core-subjectgrid .sectionhead h3{font-size:23px}
+.core-subjectgrid .sectionhead .badge{font-size:13px;padding:7px 10px}
+.core-subjectgrid .big{font-size:42px;margin:18px 0}
+.core-subjectgrid .big small{font-size:16px}
+.core-subjectgrid .mini{gap:22px;flex-wrap:wrap;font-size:15px}
+.core-subjectgrid .mini b{font-size:23px;margin-top:5px}
+.core-subjectgrid .star-card{margin-top:18px;padding:16px}
+.core-subjectgrid .star-card h3{font-size:17px}
+.core-subjectgrid .star-chip b{font-size:14px}
+.core-subjectgrid .star-chip small,.core-subjectgrid .star-summary{font-size:12px}
 .core-subjectgrid .star-list{gap:5px}
 .core-subjectgrid .star-chip{padding:5px 7px}
+.subject-view .notice{font-size:14px}
 @media screen and (min-width:701px){.subject-view aside{width:160px;padding:20px 10px}.subject-view .brand{font-size:17px;gap:6px}.subject-view .brand img{width:36px;height:36px}.subject-view .side-label{margin:35px 8px 12px}.subject-view nav button{padding:11px 9px;gap:8px}.subject-view main{margin-left:160px;width:calc(100% - 160px)}.subject-view header{padding:0 20px}.subject-view .content{padding:20px 16px}}
 @media screen and (max-width:700px){.subject-view .content{padding:16px 12px}}
-@media screen and (max-width:600px){.core-subjectgrid{grid-template-columns:1fr}.core-subjectgrid>.card{padding:18px}.core-subjectgrid .distribution-table{font-size:10px}}
+@media screen and (max-width:1250px){.core-subjectgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media screen and (max-width:900px){.core-subjectgrid{grid-template-columns:1fr}}
+@media screen and (max-width:600px){.core-subjectgrid>.card{padding:18px}}
 .extra-subject-heading{margin:16px 0 18px}
 .distribution-wrap{margin:10px 0}
 .distribution-chart{margin:10px 0 12px}
@@ -100,12 +103,24 @@
 .distribution-table th,.distribution-table td{padding:7px 3px}
 .distribution-table th:first-child,.distribution-table td:first-child{white-space:nowrap}
 .grade-label{color:#247965;font-weight:650}
-.grade-wrap{margin:8px 0 14px}
-.grade-table{table-layout:fixed;font-size:10px}
-.grade-table th,.grade-table td{padding:6px 3px}
-.grade-table td:first-child{color:#247965}
-.core-subjectgrid .grade-table{font-size:9px}
-.core-subjectgrid .grade-table th,.core-subjectgrid .grade-table td{padding:5px 2px}
+.grade-heading{font-size:20px;margin:28px 0 7px}
+.grade-note{font-size:13px;line-height:1.55;color:#718779;margin:0 0 14px}
+.grade-visual{display:grid;gap:3px}
+.grade-row{padding:10px 0;border-bottom:1px solid #edf1ec}
+.grade-row-label{display:grid;grid-template-columns:65px minmax(0,1fr) 57px 66px;align-items:baseline;gap:8px;font-size:15px;font-variant-numeric:tabular-nums}
+.grade-name{font-size:17px;color:#2b7665}
+.grade-range{color:#627a6e;white-space:nowrap}
+.grade-count{white-space:nowrap}
+.grade-percent{text-align:right;white-space:nowrap}
+.grade-track{height:10px;margin-top:8px;border-radius:99px;background:#eef3ef;overflow:hidden}
+.grade-fill{display:block;height:100%;border-radius:99px;background:#4c9b81}
+.grade-row:nth-child(1) .grade-fill{background:#d2a34a}
+.grade-row:nth-child(2) .grade-fill{background:#5a9b79}
+.grade-row:nth-child(3) .grade-fill{background:#60a4a1}
+.grade-row:nth-child(4) .grade-fill{background:#7a9aba}
+.grade-row:nth-child(5) .grade-fill{background:#b68d67}
+.grade-row:nth-child(6) .grade-fill{background:#b07878}
+@media screen and (max-width:420px){.grade-row-label{grid-template-columns:48px minmax(0,1fr) 48px 60px;gap:4px;font-size:13px}.grade-name{font-size:15px}.grade-note{font-size:12px}}
 
 @media screen{.growth-report,#print-batch{display:none!important}}
 @media print{
@@ -195,7 +210,7 @@ function progress(e,previous,subjects){if(!e||!previous)return null;const maximu
 function progressCard(title,result){if(!result)return card(head(title,badge('进步之星 · 最多10人'))+'<p class="muted">暂无可比较的上一场同科考试。</p>','star-card');if(!result.rows.length)return card(head(title,badge('进步之星 · 最多10人'))+`<p class="muted">与“${esc(result.previous.name)}”相比，暂无两次成绩均完整的学生。</p>`,'star-card');return card(head(title,badge('进步之星 · 最多10人'))+`<p class="muted">对比：${esc(result.previous.name)} → 本次 · 有效对比 ${result.rows.length} 人</p>${result.stars.length?`<div class="star-list">${result.stars.map(row=>`<span class="star-chip"><b>${esc(row.student.name)}</b><small>+${fmt(row.change)} 个百分点</small></span>`).join('')}</div>`:'<p class="star-empty">本次暂无得分率提高的学生</p>'}<div class="star-summary">进步 ${result.improved} / ${result.rows.length} 人 · 进步之星 ${result.stars.length} 人 · 可比学生平均变化 ${signed(result.average,' 个百分点')}</div>`,'star-card')}
 const GRADE_LINES={语文:[87,85,77,69,48],数学:[110,108,98,81,30],英语:[87.5,85,68.5,50.5,23]},GRADE_NAMES=['优秀','A','B','C','D','E'];
 function gradeFor(subject,value){if(typeof value!=='number'||!GRADE_LINES[subject])return '—';const index=GRADE_LINES[subject].findIndex(line=>value>=line);return GRADE_NAMES[index<0?5:index]}
-function gradeDistribution(subject,values){const lines=GRADE_LINES[subject];if(!lines)return '';return `<h4>成绩分布（六等第）</h4><p class="muted">按初一上期中考试分数线，以原始分数判定；达到下限即进入该等第。其他考试如采用不同分数线，应以当次标准为准。</p><div class="tablewrap grade-wrap"><table class="grade-table"><thead><tr><th>等第</th><th>分数范围</th><th>人数</th><th>占比</th></tr></thead><tbody>${GRADE_NAMES.map((name,i)=>{const count=values.filter(value=>gradeFor(subject,value)===name).length,range=i===0?`≥${lines[0]}`:i===5?`<${lines[4]}`:`${lines[i]}–<${lines[i-1]}`;return `<tr><td><b>${name}</b></td><td>${range}</td><td>${count} 人</td><td>${values.length?fmt(count/values.length*100)+'%':'—'}</td></tr>`}).join('')}</tbody></table></div>`}
+function gradeDistribution(subject,values){const lines=GRADE_LINES[subject];if(!lines)return '';return `<h4 class="grade-heading">成绩分布（六等第）</h4><p class="grade-note">按原始分数划分，达到下限即进入该等第 · 有效 ${values.length} 人</p><div class="grade-visual" aria-label="${subject}六等第人数和占比">${GRADE_NAMES.map((name,i)=>{const count=values.filter(value=>gradeFor(subject,value)===name).length,range=i===0?`≥${lines[0]}`:i===5?`<${lines[4]}`:`${lines[i]}–<${lines[i-1]}`,percent=values.length?count/values.length*100:0;return `<div class="grade-row"><div class="grade-row-label"><strong class="grade-name">${name}</strong><span class="grade-range">${range}</span><span class="grade-count">${count} 人</span><strong class="grade-percent">${values.length?fmt(percent)+'%':'—'}</strong></div><div class="grade-track" aria-hidden="true"><span class="grade-fill" style="width:${percent}%"></span></div></div>`}).join('')}</div>`}
 function normalCdf(z){const x=Math.abs(z)/Math.SQRT2,t=1/(1+0.3275911*x),erf=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return (1+(z<0?-erf:erf))/2}
 function distributionChart(maximum,bins,mean,sd,normal,domain,sampleSize){const left=46,right=566,bottom=194,top=20,width=right-left,height=bottom-top,x=value=>left+value/maximum*width,curve=normal&&domain>1e-9?Array.from({length:81},(_,i)=>{const center=maximum*i/80,lower=Math.max(0,center-10),upper=Math.min(maximum,center+10);return {center,count:sampleSize*(normalCdf((upper-mean)/sd)-normalCdf((lower-mean)/sd))/domain}}):[],peak=Math.max(1,...bins.map(bin=>bin.observed),...curve.map(point=>point.count)),y=count=>bottom-Math.max(0,count)/peak*height,tickStep=maximum<=200?20:Math.ceil(maximum/5/20)*20,ticks=[];for(let value=0;value<maximum;value+=tickStep)ticks.push(value);ticks.push(maximum);return `<div class="distribution-chart"><svg viewBox="0 0 600 245" role="img" aria-label="20分区间实际人数柱状图${curve.length?'与正态参考曲线':''}"><title>成绩分布：每20分一档</title><line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="#9aac9e"/>${bins.map((bin,i)=>{const start=x(i*20),end=x(Math.min(maximum,(i+1)*20)),gap=Math.min(4,(end-start)*.15);return `<rect x="${start+gap/2}" y="${y(bin.observed)}" width="${Math.max(1,end-start-gap)}" height="${bottom-y(bin.observed)}" fill="#78ad96" rx="3"><title>${esc(bin.label)}：${bin.observed} 人</title></rect>`}).join('')}${curve.length?`<path d="${curve.map((point,i)=>`${i?'L':'M'}${x(point.center).toFixed(1)},${y(point.count).toFixed(1)}`).join(' ')}" fill="none" stroke="#d58d55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`:''}${ticks.map(value=>`<g><line x1="${x(value)}" y1="${bottom}" x2="${x(value)}" y2="${bottom+5}" stroke="#9aac9e"/><text x="${x(value)}" y="${bottom+21}" text-anchor="${value===0?'start':value===maximum?'end':'middle'}" font-size="10" fill="#718477">${value}</text></g>`).join('')}<text x="${left}" y="12" font-size="10" fill="#718477">人数</text><text x="${right}" y="${bottom+38}" text-anchor="end" font-size="10" fill="#718477">分数</text></svg><div class="distribution-legend"><span><i class="observed-key"></i>实际人数</span>${curve.length?'<span><i class="normal-key"></i>正态参考</span>':''}</div></div>`}
 function distributionTable(maximum,values){const count=Math.ceil(maximum/20),mean=avg(values),sd=mean===null?null:Math.sqrt(avg(values.map(value=>(value-mean)**2))),normal=values.length>=10&&sd>1e-9,domain=normal?normalCdf((maximum-mean)/sd)-normalCdf(-mean/sd):0,bins=Array.from({length:count},(_,i)=>{const lower=i*20,upper=Math.min(maximum,lower+20),observed=values.filter(value=>value>=lower&&(i===count-1?value<=upper:value<upper)).length,expected=normal&&domain>1e-9?values.length*(normalCdf((upper-mean)/sd)-normalCdf((lower-mean)/sd))/domain:null;return {label:`${lower}–${i===count-1?'':'<'}${upper}`,observed,expected}});return `<h4>成绩分布（每20分一档）</h4>${distributionChart(maximum,bins,mean,sd,normal,domain,values.length)}<div class="tablewrap distribution-wrap"><table class="distribution-table"><caption>20分区间明细</caption><thead><tr><th>分数区间</th><th>实际人数</th><th>占比</th><th>正态参考人数</th></tr></thead><tbody>${bins.map(bin=>`<tr><td>${bin.label.replace('<','&lt;')}</td><td>${bin.observed} 人</td><td>${values.length?fmt(bin.observed/values.length*100)+'%':'—'}</td><td>${bin.expected===null?'—':fmt(Math.max(0,bin.expected))}</td></tr>`).join('')}</tbody></table></div><p class="muted">有效 ${values.length} 人 · 未录入/缺考 ${book.students.length-values.length} 人 · 均分 ${fmt(mean)} · 标准差 ${fmt(sd)}。区间左闭右开，末档包含满分。${normal?'正态参考人数按本次均分和标准差估算，仅供对照，不代表成绩服从正态分布。':'有效成绩少于 10 份或标准差为 0 时，不显示正态参考人数。'}</p>`}
