@@ -46,7 +46,9 @@ function studyAdviceDialog() {
  return `<dialog id="study-advice" class="dialog study-dialog" aria-labelledby="study-advice-title">
   <div class="sectionhead"><div><p id="advice-exam"></p><h2 id="study-advice-title"></h2></div>
    <button type="button" autofocus data-action="close-advice">关闭</button></div>
-  <dl><dt>优势</dt><dd data-advice="strength"></dd>
+  <p class="advice-method">按本场语数英总分取最接近的5位同学，边界上距离相同者一并计入。</p>
+  <dl><dt>同分段对比</dt><dd class="advice-comparison" data-advice="comparison"></dd>
+   <dt>优势</dt><dd data-advice="strength"></dd>
    <dt>薄弱与不足</dt><dd data-advice="weakness"></dd>
    <dt>学习建议</dt><dd data-advice="next"></dd></dl>
  </dialog>`;

@@ -1,18 +1,10 @@
-// Both the website and the workbook use these rules with the same exam record.
+// The website and workbook share these comparisons and practice prompts.
 const advicePracticeForItem = typeof module !== 'undefined' && module.exports
   ? require('./advice-practice.js').thirdExamPractice : thirdExamPractice;
 const adviceCoreSubjects = ['语文', '数学', '英语'];
-const adviceFinalSubjects = [...adviceCoreSubjects, '道德与法治', '历史', '地理', '生物'];
-const adviceSubjects = exam => exam.kind === '期末' ? adviceFinalSubjects : adviceCoreSubjects;
-const advicePercent = n => Number(n.toFixed(1));
-
-function adviceItems(exam, subject, studentId, total) {
-  const detail = exam.items?.[subject];
-  const marks = detail?.scores?.[studentId];
-  if (!Array.isArray(marks) || marks.length !== detail.questions.length ||
-      !marks.every(Number.isFinite) || Math.abs(marks.reduce((a, b) => a + b, 0) - total) > 1e-8) return [];
-  return detail.questions.map((question, index) => ({...question, mark: marks[index]}));
-}
+const adviceNumber = value => Number(value.toFixed(1));
+const adviceSum = values => values.reduce((sum, value) => sum + value, 0);
+const adviceMean = values => adviceSum(values) / values.length;
 
 function adviceLabel(label) {
   if (/^\d+$/.test(label)) return '第' + label + '题';
@@ -23,109 +15,117 @@ function adviceLabel(label) {
   return label;
 }
 
-function adviceRow(book, exam, studentId, subject, history) {
-  const value = book.scores[exam.id]?.[studentId]?.[subject];
-  const max = exam.max[subject];
-  if (!Number.isFinite(value) || !(max > 0)) return null;
-  const rate = value / max * 100;
-  const previous = history.find(item => adviceSubjects(item).includes(subject));
-  const before = previous && book.scores[previous.id]?.[studentId]?.[subject];
-  const delta = Number.isFinite(before) && previous.max[subject] > 0
-    ? rate - before / previous.max[subject] * 100 : null;
-  return {subject, value, max, rate, delta, items: adviceItems(exam, subject, studentId, value)};
+function adviceRecord(scores, studentId) {
+  const marks = scores[studentId] || {};
+  const values = adviceCoreSubjects.map(subject => marks[subject]);
+  return {id: studentId, marks, total: values.every(Number.isFinite) ? adviceSum(values) : null};
 }
 
-function adviceTrend(row, sign) {
-  if (row.delta === null || row.delta * sign < 0.05) return '';
-  const direction = sign > 0 ? '提高' : '下降';
-  return '得分率较上次' + direction + advicePercent(Math.abs(row.delta)) + '个百分点。';
+function advicePeerGroup(book, scores, own) {
+  const candidates = book.students.filter(student => student.id !== own.id)
+    .map(student => adviceRecord(scores, student.id))
+    .filter(peer => peer.total !== null)
+    .map(peer => ({...peer, distance: Math.abs(peer.total - own.total)}))
+    .sort((a, b) => a.distance - b.distance);
+  const cutoff = candidates[4]?.distance ?? Infinity;
+  const peers = candidates.filter(peer => peer.distance <= cutoff + 1e-8);
+  const nextTotal = candidates.find(peer => peer.total > own.total + 1e-8)?.total;
+  return {peers, nextTotal};
 }
 
-function adviceStrength(top, tied, count) {
-  const score = top.subject + top.value + '/' + top.max + '分';
-  const percent = advicePercent(top.rate) + '%';
-  let text = score + '，得分率' + percent + '。';
-  if (count > 1 && tied.length === count) text = tied.map(r => r.subject).join('、') + '得分率相同，均为' + percent + '。';
-  else if (count > 1) {
-    const who = tied.map(r => r.subject).join('、');
-    text = tied.length > 1 ? who + '并列最高，得分率为' + percent + '。'
-      : score + '，得分率' + percent + '，在已录科目中最高。';
-  }
-  const full = top.items.filter(q => Number.isFinite(q.max) && q.mark === q.max)
-    .sort((a, b) => b.max - a.max)[0];
-  if (full) text += (tied.length > 1 ? top.subject : '') + adviceLabel(full.label) + '拿到满分（' + full.mark + '分）。';
-  const trend = adviceTrend(top, 1);
-  return text + (trend && !full && tied.length > 1 ? top.subject : '') + trend;
+function adviceCompare(own, peers, rows, nextTotal) {
+  const totals = peers.map(peer => peer.total);
+  const low = Math.min(...totals), high = Math.max(...totals);
+  const range = low === high ? adviceNumber(low) + '分' : adviceNumber(low) + '–' + adviceNumber(high) + '分';
+  const target = nextTotal === undefined ? '当前已在最高总分档。'
+    : '上一总分档' + adviceNumber(nextTotal) + '分，相差' + adviceNumber(nextTotal - own.total) + '分。';
+  const details = rows.map(({subject, value, average, gap}) => {
+    const diff = gap ? (gap > 0 ? '高' : '低') + Math.abs(gap) + '分' : '持平';
+    return subject + adviceNumber(value) + '分，同组' + adviceNumber(average) + '分，' + diff + '。';
+  });
+  return ['总分' + adviceNumber(own.total) + '，同组均分' + adviceNumber(adviceMean(totals)) + '（' + peers.length + '人，' + range + '）。',
+    target, ...details].join('\n');
 }
 
-function adviceFocus(items) {
-  const known = items.filter(q => Number.isFinite(q.max) && q.mark < q.max);
-  // Weight the points available for recovery by the fraction lost on this item.
-  const priority = q => (q.max - q.mark) ** 2 / q.max;
-  if (known.length) return [known.sort((a, b) => priority(b) - priority(a))[0]];
-  const zeroes = items.filter(q => q.mark === 0);
-  if (!zeroes.length) return [];
-  // Begin with a run of consecutive zeroes, respecting the boundaries of the paper.
-  let run = [], longest = [];
-  for (const item of items) {
-    if (run.length && run[0].section !== item.section) run = [];
-    if (item.mark === 0) {
-      run.push(item);
-      if (run.length > longest.length) longest = run.slice();
-    } else run = [];
-  }
-  const first = longest[0];
-  const other = zeroes.find(q => q.section !== first.section) || longest[1] || zeroes.find(q => q !== first);
-  return other ? [first, other] : [first];
+function adviceItemMarks(exam, subject, record) {
+  const detail = exam.items?.[subject];
+  const marks = detail?.scores?.[record.id];
+  if (!Array.isArray(detail?.questions) || !Array.isArray(marks) || marks.length !== detail.questions.length ||
+      !marks.every(Number.isFinite) || Math.abs(adviceSum(marks) - record.marks[subject]) > 1e-8) return null;
+  return marks;
 }
 
-function adviceReview(exam, row, tiedForLow, count) {
-  const {subject, value, max, rate, items} = row;
-  let weakness = subject + value + '/' + max + '分（' + advicePercent(rate) + '%）。';
-  if (count > 1 && tiedForLow === 1) weakness = subject + '得分率相对最低，得' + value + '/' + max + '分。';
-  weakness += adviceTrend(row, -1);
-  const focus = adviceFocus(items);
-  if (!focus.length) {
-    return {weakness, next: '从本次' + subject + '卷找出一处扣分，遮住批改痕迹重做，核对后写下需要改动的那一步。'};
-  }
-  const item = focus[0];
-  const labels = focus.map(q => adviceLabel(q.label)).join('、');
-  if (Number.isFinite(item.max)) {
-    weakness += adviceLabel(item.label) + '得' + item.mark + '/' + item.max + '分。';
-  } else {
-    weakness += labels + (focus.length > 1 ? '均' : '') + '得0分。';
-  }
-  const scoped = exam.id === 'exam-2026-12-09-math' || exam.publishedRevision === '2026-12-third-v1';
-  const exercise = scoped ? advicePracticeForItem(subject, item.label) : '';
-  let next = '复盘' + subject + labels + '。';
-  if (exercise) next += exercise;
-  else if (scoped && subject === '英语' && focus.every(q => q.section === 1)) {
-    next += '重选答案，写出支持答案的关键词，再说明一个干扰项与哪条信息不符。隔天遮住订正重做。';
-  } else if (subject === '英语') next += '先独立重答，标出帮助判断的关键词，对照批改结果写下一处需要修改的地方，隔天再做一遍。';
-  else next += '先独立重做，对照评分要求标出遗漏之处，再遮住答案补全。';
-  return {weakness, next};
+function adviceItemFocus(exam, subject, own, peers) {
+  const marks = adviceItemMarks(exam, subject, own);
+  if (!marks?.length) return null;
+  const peerMarks = peers.map(peer => adviceItemMarks(exam, subject, peer));
+  const canCompare = peerMarks.length >= 2 && peerMarks.every(Boolean);
+  const items = exam.items[subject].questions.map((question, index) => {
+    const mark = marks[index];
+    const average = canCompare ? adviceMean(peerMarks.map(values => values[index])) : null;
+    const gap = average === null ? 0 : adviceNumber(average - mark);
+    return {...question, mark, average, gap};
+  });
+  // A large item is useful to review when it accounts for a substantial gap.
+  const scale = (gap, max) => max > 0 ? gap ** 2 / max : gap;
+  const byGroup = items.filter(item => item.gap > 0)
+    .sort((a, b) => scale(b.gap, b.max) - scale(a.gap, a.max));
+  const byLoss = items.filter(item => Number.isFinite(item.max) && item.mark < item.max)
+    .sort((a, b) => scale(b.max - b.mark, b.max) - scale(a.max - a.mark, a.max));
+  return byGroup[0] || byLoss[0] || items.find(item => item.max === null && item.mark === 0) || null;
+}
+
+function adviceNext(exam, own, peers, subject) {
+  const item = adviceItemFocus(exam, subject, own, peers);
+  if (!item) return '优先复盘' + subject + '。从原卷挑一道失分题，独立重做，按批改结果补齐漏写的步骤或依据。';
+  const label = adviceLabel(item.label);
+  const ownMark = item.max === null ? item.mark + '分' : item.mark + '/' + item.max + '分';
+  const benchmark = item.gap > 0 ? '，同组均分' + adviceNumber(item.average) + '分' : '';
+  const scope = exam.id === 'exam-2026-12-09-math' || exam.publishedRevision === '2026-12-third-v1';
+  const practice = scope ? advicePracticeForItem(subject, item.label) : '';
+  const action = practice || (subject === '英语'
+    ? '对照原卷独立重答，标出支持答案的词句或漏写的要点。'
+    : '独立重做，按评分要求标出遗漏的步骤，再遮住答案补全。');
+  return '优先复盘' + subject + label + '（本人' + ownMark + benchmark + '）。' + action;
 }
 
 function buildStudyAdvice(book, exam, student) {
-  const ordered = [...book.exams].sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999)
-    || a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
-  const index = ordered.findIndex(e => e.id === exam.id);
-  const history = ordered.slice(0, Math.max(index, 0)).reverse();
-  const rows = adviceSubjects(exam).map(s => adviceRow(book, exam, student.id, s, history)).filter(Boolean)
-    .sort((a, b) => b.rate - a.rate);
-  if (!rows.length) return {strength: '本次暂无可分析的成绩。', weakness: '待有成绩后确定复习重点。', next: '先核对本场参考情况与成绩登记。'};
-  const top = rows[0], bottom = rows.at(-1);
-  const best = rows.filter(row => Math.abs(row.rate - top.rate) < 1e-8);
-  const lowest = rows.filter(row => Math.abs(row.rate - bottom.rate) < 1e-8);
-  const strength = top.value === 0 ? '已录科目本次均为0分，需结合平时练习寻找已掌握的内容。'
-    : adviceStrength(top, best, rows.length);
-  if (rows.every(r => r.value === r.max)) {
-    return {strength, weakness: '本次已录科目均获满分。', next: '从本次选一道需要多步作答的题，遮住答案复述过程，再换一道同类新题独立完成。'};
+  const scores = book.scores[exam.id] || {};
+  const own = adviceRecord(scores, student.id);
+  const complete = own.total !== null;
+  const {peers, nextTotal} = complete ? advicePeerGroup(book, scores, own) : {peers: []};
+  if (!peers.length) {
+    const recorded = adviceCoreSubjects.filter(subject => Number.isFinite(own.marks[subject]));
+    return {
+      comparison: complete ? '本场暂无其他语数英齐全的学生可比。' : '本次语数英成绩待补齐，同分段比较暂缺。',
+      strength: recorded.length ? '已录成绩为' + recorded.map(subject => subject + own.marks[subject] + '分').join('、') + '。' : '本次暂无已录成绩。',
+      weakness: '待同分段数据齐备后确定主要分差。',
+      next: complete ? '选一道本卷失分题，对照批改记录重做。' : '先核对本次参考情况与成绩登记。'
+    };
   }
-  // At an equal rate, focus first on the subject that fell most, then one with item evidence.
-  const focus = lowest.slice().sort((a, b) => Math.min(0, a.delta ?? 0) - Math.min(0, b.delta ?? 0)
-    || Number(b.items.length > 0) - Number(a.items.length > 0))[0];
-  return {strength, ...adviceReview(exam, focus, lowest.length, rows.length)};
+  const rows = adviceCoreSubjects.map(subject => {
+    const value = own.marks[subject];
+    const average = adviceMean(peers.map(peer => peer.marks[subject]));
+    return {subject, value, average, gap: adviceNumber(value - average), room: exam.max[subject] - value};
+  });
+  const comparison = adviceCompare(own, peers, rows, nextTotal);
+  const descending = rows.slice().sort((a, b) => b.gap - a.gap);
+  const above = descending.filter(row => row.gap > 0);
+  const below = descending.filter(row => row.gap < 0).reverse();
+  const leader = descending[0];
+  const strength = above.length
+    ? above.map(row => row.subject + '领先' + row.gap + '分').join('、') + '。保持' + above[0].subject + '的得分。'
+    : leader.gap === 0 ? leader.subject + '与同组均分持平，可先稳住。'
+      : leader.subject + '与同组的差距最小，低' + Math.abs(leader.gap) + '分。';
+  const available = rows.slice().sort((a, b) => b.room - a.room)[0];
+  const focus = below[0] || available;
+  const weakness = below.length
+    ? below.map(row => row.subject + '低' + Math.abs(row.gap) + '分').join('、') + '。先缩小' + focus.subject + '的分差。'
+    : available.room > 0 ? '三科均达到同组均分，' + available.subject + '卷面还有' + adviceNumber(available.room) + '分提升空间。'
+      : '本次三科均获满分。';
+  const next = focus.room > 0 ? adviceNext(exam, own, peers, focus.subject)
+    : '保持当前得分，挑一道综合题复述解题过程，再独立完成一道同类新题。';
+  return {comparison, strength, weakness, next};
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = {buildStudyAdvice};

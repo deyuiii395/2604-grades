@@ -217,6 +217,8 @@
   font-weight: 650;
 }
 .study-dialog dd { margin: .35rem 0 0; line-height: 1.75; overflow-wrap: anywhere; }
+.study-dialog .advice-method { margin: .75rem 0 0; color: #506b5d; font-size: .9rem; }
+.study-dialog .advice-comparison { white-space: pre-line; }
 .advice-link { min-height: 32px; text-decoration: underline; text-underline-offset: 3px; }
 @media screen and (max-width:700px) {
   .advice-column { position: sticky; right: 0; padding: 6px 8px; background: white; box-shadow: -1px 0 #dce5df; }
