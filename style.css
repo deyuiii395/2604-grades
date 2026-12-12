@@ -42,8 +42,6 @@
  .growth-report{max-width:900px;margin:0 auto}
  .growth-report .report-sheet{min-height:0;background:#fff!important;padding:32px;margin-bottom:24px;border:1px solid #b9c1bb;border-radius:3px}
  .growth-report .report-footer{margin-top:24px}
- .growth-analysis summary{cursor:pointer;font-weight:600}
- .growth-analysis[open] summary{margin-bottom:20px}
 }
 @media screen and (max-width:700px){
  .growth-report .report-sheet{padding:16px 10px}
@@ -241,6 +239,9 @@
 .score-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
 .score-toolbar #search { margin:0; }
 .score-toolbar button { padding:7px 10px; }
+.score-filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
+.score-filters label { display:flex; align-items:center; gap:6px; }
+.score-desktop th[aria-sort="descending"] { background:#e3f0e8; }
 .score-rules { margin:10px 0 14px; color:#466458; }
 .score-rules p { margin:.5rem 0; }
 .score-mobile { display:none; }
@@ -286,15 +287,17 @@
  .overview-change strong { font-size:12px; }
  .scores-panel { padding:12px; }
  .score-toolbar #search { width:100%; }
+ .score-filters { width:100%; }
  .score-toolbar .actions { gap:5px; }
  .score-desktop { display:none; }
  .score-mobile { display:grid; gap:8px; padding:0; margin:0; list-style:none; }
  .score-mobile > li { display:grid; gap:6px; padding:10px; border:1px solid #e0e8e2; border-radius:9px; }
  .score-person { display:flex; align-items:center; gap:7px; }
  .score-total { margin-left:auto; white-space:nowrap; }
- .score-rank { min-width:24px; min-height:24px; display:grid; place-items:center; border-radius:5px; background:#edf5ef; }
+ .score-rank { min-width:24px; min-height:24px; padding-inline:4px; display:grid; place-items:center; border-radius:5px; background:#edf5ef; font-size:12px; }
  .score-subjects { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
  .score-subjects > span { display:grid; gap:2px; padding:4px; background:#f2f7f3; border-radius:6px; }
+ .score-subjects > .score-sorted { background:#e0f0e6; }
  .score-subjects small { display:inline; }
  .score-subjects strong { font-size:15px; }
  .score-subjects .grade-label { margin-left:4px; font-size:10px; }
@@ -311,4 +314,36 @@
  .view-settings .upload input { max-width:100%; }
  .view-settings .order-row { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 10px; }
  .view-settings .order-controls { grid-column:2; flex-wrap:wrap; }
+}
+
+.student-header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+.student-header h2 { margin:0; }
+.student-header small { color:#546d61; }
+.student-header .actions { margin-left:auto; }
+.student-history th:first-child { width:35%; }
+.student-history th:not(:first-child),.student-history td:not(:first-child) { text-align:center; }
+.student-history td small { display:block; }
+.student-history .linkbutton { text-align:left; padding-left:0; }
+.student-history tr:has(.history-current) td { background:#f0f7f2; }
+.student-change-summary { background:#edf5ef; padding:10px; border-radius:8px; }
+.personal-subjects { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.personal-subject { background:#f4f8f5; border:1px solid #e2ebe3; border-radius:9px; padding:12px; }
+.personal-subject h4 { font-size:1rem; margin:0 0 5px; }
+.personal-subject p { margin:0 0 5px; }
+.student-comparison small { display:block; }
+.student-comparison strong { white-space:nowrap; }
+
+@media screen and (max-width:700px) {
+ .student-header { gap:8px; }
+ .student-header select { max-width:100%; min-width:0; }
+ .student-header .actions { width:100%; margin-left:0; }
+ .student-header .actions button { padding:6px 8px; }
+ .student-screen .card { padding:12px; }
+ .student-history table { table-layout:fixed; }
+ .student-history th:first-child { width:32%; }
+ .student-history th:last-child { width:20%; }
+ .student-history td,.student-history th { padding:5px 3px; font-size:12px; overflow-wrap:anywhere; }
+ .student-history th,.student-history td small { white-space:normal; }
+ .student-history .linkbutton { display:block; white-space:normal; }
+ .personal-subjects { grid-template-columns:minmax(0,1fr); }
 }

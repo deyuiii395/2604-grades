@@ -1,6 +1,7 @@
 (()=>{'use strict';
 const KEY='ming-grades-2604-v1',CORE=['语文','数学','英语'],EXTRA=['道德与法治','历史','地理','生物'],ALL=[...CORE,...EXTRA],EMPTY=()=>({students:[],exams:[],scores:{},homework:{assignments:[],marks:{}}});
 let book=EMPTY(),view='overview',examId='',studentId='',search='',draft=null,modal='',notice='',storageOK=true,demo=false,homeworkSubject='全部',homeworkStudentId='',homeworkSearch='';
+let scoreOrder='total';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>n==null?'—':Number(n).toFixed(1),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,subj=e=>e.kind==='期末'?ALL:CORE,uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2),deep=x=>JSON.parse(JSON.stringify(x));
 function validate(b){if(!b||!Array.isArray(b.students)||!Array.isArray(b.exams)||!b.scores||typeof b.scores!=='object'||Array.isArray(b.scores))throw Error('备份数据格式不正确');if(b.students.length>500||b.exams.length>100)throw Error('最多支持500位学生和100场考试');for(const list of [b.students,b.exams]){const ids=new Set();for(const x of list){if(!x||typeof x.id!=='string'||!x.id.trim()||x.id.length>80||['__proto__','constructor','prototype'].includes(x.id)||typeof x.name!=='string'||!x.name.trim()||x.name.length>80||ids.has(x.id))throw Error('学号或考试编号重复、为空或无效');ids.add(x.id)}}for(const e of b.exams){if(e.order!==undefined&&(!Number.isInteger(e.order)||e.order<1||e.order>1000))throw Error('考试顺序无效');if(!['平时','期中','期末'].includes(e.kind)||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!Number.isFinite(Date.parse(e.date)))throw Error('考试类型或日期无效');for(const s of subj(e))if(!Number.isFinite(e.max?.[s])||e.max[s]<=0||e.max[s]>1000)throw Error('满分应为1至1000之间的数值')}for(const [eid,rows] of Object.entries(b.scores)){const e=b.exams.find(x=>x.id===eid);if(!e||!rows||typeof rows!=='object')throw Error('成绩对应的考试不存在');for(const [sid,scores] of Object.entries(rows)){if(!b.students.some(x=>x.id===sid)||!scores||typeof scores!=='object')throw Error('成绩对应的学生不存在');for(const [s,v] of Object.entries(scores))if(!subj(e).includes(s)||v!==null&&(!Number.isFinite(v)||v<0||v>e.max[s]))throw Error('存在超出满分范围或科目不匹配的成绩')}}validateExamItems(b);validateExamGrades(b)}
 function normalizeOrders(b){b.exams.sort((a,c)=>((a.order??9999)-(c.order??9999))||a.date.localeCompare(c.date)||a.name.localeCompare(c.name));b.exams.forEach((e,i)=>e.order=i+1)}
@@ -133,6 +134,7 @@ function scoreAdviceButton(student) {
 function scores(exam) {
  if (!exam) return emptyState();
  const subjects = subj(exam);
+ const sortBy = subjects.includes(scoreOrder) ? scoreOrder : 'total';
  const ranked = sortedStudents().map(student => ({student, sum: total(exam,student.id)}))
    .sort((a,b) => (b.sum ?? -Infinity) - (a.sum ?? -Infinity));
  let lastTotal = null, rank = 0;
@@ -140,24 +142,30 @@ function scores(exam) {
    if (sum!==null && sum!==lastTotal) {rank=i+1;lastTotal=sum;}
    return {student,sum,rank:sum===null?'—':rank};
  }).filter(({student}) => (student.name+student.id).includes(search.trim()));
+ if (sortBy !== 'total') {
+   rows.sort((a,b) => (score(exam,b.student.id,sortBy) ?? -1) - (score(exam,a.student.id,sortBy) ?? -1));
+ }
+ const sortOptions = [['total','三科总分'],...subjects.map(subject=>[subject,subject])];
+ const sortedColumn = key => key===sortBy?' aria-sort="descending"':'';
  const nameButton = student => button(esc(student.name),'student:'+esc(encodeURIComponent(student.id)),'linkbutton');
  const finals = exam.kind==='期末';
- const desktop = `<div class="tablewrap score-desktop"><table><thead><tr><th>名次</th><th>学号</th><th>姓名</th>
-  ${subjects.map(subject => `<th>${button(subject,'detail:'+subject,'linkbutton')}<small> / ${exam.max[subject]}</small></th>`).join('')}
-  <th>三科总分</th>${finals?'<th>七科总分</th>':''}<th>学习建议</th></tr></thead><tbody>
+ const desktop = `<div class="tablewrap score-desktop"><table><thead><tr><th>总排名</th><th>学号</th><th>姓名</th>
+  ${subjects.map(subject => `<th${sortedColumn(subject)}>${button(subject,'detail:'+subject,'linkbutton')}<small> / ${exam.max[subject]}</small></th>`).join('')}
+  <th${sortedColumn('total')}>三科总分</th>${finals?'<th>七科总分</th>':''}<th>学习建议</th></tr></thead><tbody>
   ${rows.map(({student,sum,rank}) => `<tr><td>${rank}</td><td>${esc(student.id)}</td><td>${nameButton(student)}</td>
     ${subjects.map(subject=>'<td>'+scoreMark(exam,student,subject)+'</td>').join('')}<td><b>${fmt(sum)}</b></td>
     ${finals?`<td>${fmt(total(exam,student.id,ALL))}</td>`:''}<td>${scoreAdviceButton(student)}</td></tr>`).join('')}</tbody></table></div>`;
  const mobile = `<ul class="score-mobile" aria-label="学生成绩">${rows.map(({student,sum,rank}) => `<li>
-   <div class="score-person"><span class="score-rank" aria-label="${rank==='—'?'成绩未齐':('第'+rank+'名')}">${rank}</span>${nameButton(student)}
+   <div class="score-person"><span class="score-rank" aria-label="${rank==='—'?'三科成绩未齐':('总排名第'+rank+'名')}">${sortBy==='total'?'':'总排 '}${rank}</span>${nameButton(student)}
    <span class="score-total"><small>三科总分</small> <b>${fmt(sum)}</b></span></div>
-   <div class="score-subjects">${CORE.map(subject=>`<span><small>${subject}</small><strong>${scoreMark(exam,student,subject)}</strong></span>`).join('')}</div>
-   ${finals?`<details class="score-extras"><summary>小四门 · 七科总分 ${fmt(total(exam,student.id,ALL))}</summary><div class="score-subjects">${EXTRA.map(subject=>`<span><small>${subject}</small><strong>${scoreMark(exam,student,subject)}</strong></span>`).join('')}</div></details>`:''}
+   <div class="score-subjects">${CORE.map(subject=>`<span${sortBy===subject?' class="score-sorted"':''}><small>${subject}</small><strong>${scoreMark(exam,student,subject)}</strong></span>`).join('')}</div>
+   ${finals?`<details class="score-extras" ${EXTRA.includes(sortBy)?'open':''}><summary>小四门 · 七科总分 ${fmt(total(exam,student.id,ALL))}</summary><div class="score-subjects">${EXTRA.map(subject=>`<span${sortBy===subject?' class="score-sorted"':''}><small>${subject}</small><strong>${scoreMark(exam,student,subject)}</strong></span>`).join('')}</div></details>`:''}
    <div class="score-row-actions"><details><summary>学号</summary><small>${esc(student.id)}</small></details>${scoreAdviceButton(student)}</div>
  </li>`).join('')}</ul>`;
- return card(`<div class="score-toolbar"><input id="search" type="search" aria-label="查找学生" placeholder="搜索姓名或学号…" value="${esc(search)}">
+ return card(`<div class="score-toolbar"><div class="score-filters"><input id="search" type="search" aria-label="查找学生" placeholder="搜索姓名或学号…" value="${esc(search)}">
+  <label>排序<select id="score-order" aria-label="按成绩从高到低排序">${sortOptions.map(([key,label])=>`<option value="${key}" ${key===sortBy?'selected':''}>${label}</option>`).join('')}</select></label></div>
   <div class="actions">${button('导入成绩','open-import')}${button('编辑成绩','open-scores')}${button('等第设置','grade-exam:'+esc(encodeURIComponent(exam.id)))}</div></div>
-  <details class="score-rules"><summary>排名与等第说明</summary><p>按三科总分排名，同分并列。三科未齐显示“—”，实际 0 分照常计入。</p><p>${gradeSummary(exam)}</p></details>
+  <details class="score-rules"><summary>排序、总排名与等第说明</summary><p>按所选列从高到低排列，空白排在该列末尾。总排名按三科总分计算，同分并列，三科未齐显示“—”。实际 0 分照常计入。</p><p>${gradeSummary(exam)}</p></details>
   ${rows.length?desktop+mobile:'<p class="muted">没有匹配的学生。</p>'}`,'scores-panel') + studyAdviceDialog();
 }
 function previousExam(e,subjects){const list=sorted(),index=list.findIndex(item=>item.id===e.id);return index<1?null:list.slice(0,index).reverse().find(item=>subjects.every(subject=>subj(item).includes(subject)))||null}
@@ -169,11 +177,71 @@ function distributionChart(maximum,bins,mean,sd,normal,domain,sampleSize){const 
 function distributionTable(maximum,values){const count=Math.ceil(maximum/20),mean=avg(values),sd=mean===null?null:Math.sqrt(avg(values.map(value=>(value-mean)**2))),normal=values.length>=10&&sd>1e-9,domain=normal?normalCdf((maximum-mean)/sd)-normalCdf(-mean/sd):0,bins=Array.from({length:count},(_,i)=>{const lower=i*20,upper=Math.min(maximum,lower+20),observed=values.filter(value=>value>=lower&&(i===count-1?value<=upper:value<upper)).length,expected=normal&&domain>1e-9?values.length*(normalCdf((upper-mean)/sd)-normalCdf((lower-mean)/sd))/domain:null;return {label:`${lower}–${i===count-1?'':'<'}${upper}`,observed,expected}});return `<h4>成绩分布（每20分一档）</h4>${distributionChart(maximum,bins,mean,sd,normal,domain,values.length)}<div class="tablewrap distribution-wrap"><table class="distribution-table"><caption>20分区间明细</caption><thead><tr><th>分数区间</th><th>实际人数</th><th>占比</th><th>正态参考人数</th></tr></thead><tbody>${bins.map(bin=>`<tr><td>${bin.label.replace('<','&lt;')}</td><td>${bin.observed} 人</td><td>${values.length?fmt(bin.observed/values.length*100)+'%':'—'}</td><td>${bin.expected===null?'—':fmt(Math.max(0,bin.expected))}</td></tr>`).join('')}</tbody></table></div><p class="muted">有效 ${values.length} 人 · 未录入/缺考 ${book.students.length-values.length} 人 · 均分 ${fmt(mean)} · 标准差 ${fmt(sd)}。区间左闭右开，末档包含满分。${normal?'正态参考人数按本次均分和标准差估算，仅供对照，不代表成绩服从正态分布。':'有效成绩少于 10 份或标准差为 0 时，不显示正态参考人数。'}</p>`}
 function subjectCard(e,s){const vals=nvals(e,s),average=avg(vals),comp=progress(e,previousExam(e,[s]),[s]),excellent=CORE.includes(s)?vals.filter(v=>gradeFor(e,s,v)==='优秀'):vals.filter(v=>v/e.max[s]>=.85);return card(head(s,badge('满分 '+e.max[s]))+`<div class="big">${fmt(average)}<small> 平均分</small></div><div class="mini"><span>及格率 <b>${vals.length?fmt(vals.filter(v=>v/e.max[s]>=.6).length/vals.length*100)+'%':'—'}</b></span><span>优秀率 <b>${vals.length?fmt(excellent.length/vals.length*100)+'%':'—'}</b></span></div>${CORE.includes(s)?gradeDistribution(e,s,vals):distributionTable(e.max[s],vals)}${progressCard(s,comp)}`)}
 function subjectsView(e){if(!e)return emptyState();const totalProgress=progress(e,previousExam(e,CORE),CORE);return `${subjectMenu(subj(e))}<div class="notice">${gradeSummary(e)} 进步与退步按前后两次得分率比较。及格参考线为 60%。</div><div class="star-grid">${progressCard('三科总成绩',totalProgress)}${e.kind==='期末'?progressCard('七科总成绩',progress(e,previousExam(e,ALL),ALL)):''}</div><div class="core-subject-scroll" role="region" aria-label="语文数学英语三科分析" tabindex="0"><div class="subjectgrid core-subjectgrid">${CORE.map(s=>subjectCard(e,s)).join('')}</div></div>${e.kind==='期末'?`<h3 class="extra-subject-heading">期末小四门</h3><div class="subjectgrid extra-subjectgrid">${EXTRA.map(s=>subjectCard(e,s)).join('')}</div>`:''}`}
-function subjectComparison(e,st,s,previous){const value=score(e,st.id,s),maximum=e.max[s],r=value===null?null:value/maximum*100,others=nvals(e,s),classRate=others.length?avg(others)/maximum*100:null,old=previous?score(previous,st.id,s):null,prior=old===null?null:old/previous.max[s]*100;return {value,maximum,rate:r,classRate,difference:r===null||classRate===null?null:r-classRate,prior,change:r===null||prior===null?null:r-prior,count:others.length}}
 function signed(v,suffix='%'){return v===null?'—':(v>0?'+':'')+fmt(v)+suffix}
-function studentDetails(e,st){if(!e)return card('<p>暂无考试记录。</p>');return card(head('本次个人成绩')+`<div class="tablewrap"><table><thead><tr><th>学科</th><th>成绩 / 满分</th><th>${gradeRule(e).mode==='rate'?'参考等第':'等第'}</th><th>得分率</th></tr></thead><tbody>${CORE.map(subject=>{const v=score(e,st.id,subject);return `<tr><td>${subject}</td><td>${v??'—'} / ${e.max[subject]}</td><td>${gradeFor(e,subject,v)}</td><td>${v===null?'—':fmt(v/e.max[subject]*100)+'%'}</td></tr>`}).join('')}</tbody></table></div>`+personalReview(e,st))}
 
-function studentsView(e){const st=student();if(!st)return emptyState('暂无学生档案','先在数据管理中导入学号名册，再导入成绩。');return `<div class="student-screen"><div class="sectionhead"><select id="student-select" aria-label="选择学生">${sortedStudents().map(s=>`<option value="${esc(s.id)}" ${st.id===s.id?'selected':''}>${esc(s.id)} · ${esc(s.name)}</option>`).join('')}</select><div class="actions">${button('打印当前学生','print')}${button('批量打印全班（'+book.students.length+'人）','print-all','primary')}</div></div><details class="card growth-analysis"><summary>查看成绩趋势与学科分析</summary>${lineChart(sorted().map(ex=>({label:ex.name,date:ex.date,value:rate(ex,st.id)})))}${studentDetails(e,st)}</details></div>${growthReport(e,st)}`}
+function studentHistory(selected, person, exams) {
+ const rows = [...exams].reverse().map(item => {
+  const current = selected?.id === item.id;
+  const title = current ? `<strong class="history-current">${esc(item.name)}</strong>` :
+   button(esc(item.name),'student-exam:'+esc(encodeURIComponent(item.id)),'linkbutton');
+  const sum = total(item,person.id), percentage = rate(item,person.id);
+  return [title+`<small>${esc(item.date)}</small>`,...CORE.map(subject=>{
+   const value = score(item,person.id,subject);
+   return value===null?'—':`${value}<small>/ ${item.max[subject]}</small>`;
+  }),sum===null?'—':`<b>${fmt(sum)}</b><small>${fmt(percentage)}%</small>`];
+ });
+ const content = rows.length ? '<p class="muted">点击考试名称，可切换下方的个人分析。</p>' +
+  subjectTable(['考试','语文','数学','英语','三科总分'],rows,'个人历次成绩')
+  : '<p>暂无考试记录。</p>';
+ return card(head('历次成绩',selected?button('看个人分析','jump-student-analysis','textbutton'):'')+content,'student-history');
+}
+
+function studentAnalysis(selected, person, exams) {
+ if (!selected) return '';
+ const earlier = exams.slice(0,exams.findIndex(item => item.id === selected.id)).reverse();
+ const data = subj(selected).map(subject => {
+  const value = score(selected,person.id,subject);
+  const previous = earlier.find(item => subj(item).includes(subject) && score(item,person.id,subject)!==null);
+  const priorValue = previous ? score(previous,person.id,subject) : null;
+  const percentage = value===null ? null : value/selected.max[subject]*100;
+  const change = percentage===null || priorValue===null ? null : percentage-priorValue/previous.max[subject]*100;
+  return {subject,value,previous,priorValue,percentage,change};
+ });
+ const changes = data.filter(row=>row.change!==null && Math.abs(row.change)>=.05).sort((a,b)=>b.change-a.change);
+ const first = changes[0], last = changes.at(-1);
+ const summary = [
+  first?.change>0 ? `${first.subject}上升最多（+${fmt(first.change)} 个百分点）` : '',
+  last?.change<0 ? `${last.subject}下降最多（−${fmt(-last.change)} 个百分点）` : ''
+ ].filter(Boolean).join('，');
+ const tiles = data.map(({subject,value,previous,priorValue,percentage,change}) => {
+  const grade = gradeFor(selected,subject,value);
+  const comparable = change===null ? (value===null?'本场暂无该科成绩。':'暂无更早的同科成绩可比较。')
+   : `较${esc(previous.name)} <strong class="${change<-.05?'detail-down':change>=.05?'detail-up':''}">${Math.abs(change)<.05?'持平':signed(change,' 个百分点')}</strong><small>上次 ${priorValue} / ${previous.max[subject]} 分</small>`;
+  const canOpen = value!==null && Array.isArray(selected.items?.[subject]?.scores?.[person.id]);
+  return `<article class="personal-subject"><h4>${subject}</h4>
+   <p><strong>${value??'—'}</strong> / ${selected.max[subject]} 分${grade==='—'?'':` <span class="grade-label">${grade}</span>`}</p>
+   ${percentage===null?'':`<p>得分率 ${fmt(percentage)}%</p>`}<p class="student-comparison">${comparable}</p>
+   ${canOpen?button('查看试题得分','student-items:'+subject+':'+esc(encodeURIComponent(person.id)),'linkbutton'):''}</article>`;
+ });
+ return `<section class="card" id="student-analysis" tabindex="-1">${head('个人分析',esc(selected.name))}
+  <p class="muted">每科与本人最近一次有该科成绩的考试比较，变化按得分率计算。</p>
+  ${summary?`<p class="student-change-summary">${summary}。</p>`:''}<div class="personal-subjects">${tiles.join('')}</div></section>`;
+}
+
+function studentsView(selected) {
+ const person = student();
+ if (!person) return emptyState('暂无学生档案','先在数据管理中导入学号名册，再导入成绩。');
+ const exams = sorted();
+ const options = sortedStudents().map(item=>`<option value="${esc(item.id)}" ${person.id===item.id?'selected':''}>${esc(item.id)} · ${esc(item.name)}</option>`).join('');
+ const trend = exams.length ? card(head('历次三科得分率趋势') + lineChart(exams.map(item=>({
+  label:item.name,date:item.date,value:rate(item,person.id)
+ })))) : '';
+ return `<div class="student-screen"><div class="student-header">
+   <div><h2 id="student-profile" tabindex="-1">${esc(person.name)}</h2><small>学号 ${esc(person.id)}</small></div>
+   <select id="student-select" aria-label="切换学生">${options}</select>
+   <div class="actions">${button('打印当前学生','print')}${button('批量打印全班（'+book.students.length+'人）','print-all')}</div>
+  </div>${studentHistory(selected,person,exams)}${studentAnalysis(selected,person,exams)}${trend}</div>${growthReport(selected,person)}`;
+}
 
 function personalReview(e,st){
  if(!e)return '<p class="letter-paragraph">待成绩记录齐备，再回看本次学习中的收获与不足。</p>';
@@ -231,6 +299,38 @@ function saveScores(){try{const e=exam(),next=deep(book);next.scores[e.id]||={};
 function download(filename,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function example(){const es=['2026-09-20','2026-10-20','2026-11-01'].map((date,i)=>({id:'demo'+i,name:['九月练习（示例）','十月练习（示例）','期中检测（示例）'][i],date,order:i+1,kind:i===2?'期中':'平时',max:Object.fromEntries(CORE.map(s=>[s,100]))})),ss=Array.from({length:12},(_,i)=>({id:'D'+String(i+1).padStart(2,'0'),name:'示例同学'+(i+1)})),scores={};es.forEach((e,j)=>{scores[e.id]={};ss.forEach((s,i)=>scores[e.id][s.id]=Object.fromEntries(CORE.map((sub,k)=>[sub,Math.min(100,48+(i*13+k*9)%44+j*3)])))});book={students:ss,exams:es,scores,homework:{assignments:[],marks:{}}};examId=es.at(-1).id;studentId=ss[0].id;demo=true;notice='';view='overview';render()}
 function action(a){try{
+ if(a==='jump-student-analysis'){
+  const panel=$('#student-analysis');
+  panel?.focus({preventScroll:true});
+  panel?.scrollIntoView({block:'start'});
+  return;
+ }
+ if(a.startsWith('student:')){
+  studentId=decodeURIComponent(a.slice(8));
+  view='students';
+  render();
+  $('#student-profile')?.focus({preventScroll:true});
+  window.scrollTo(0,0);
+  return;
+ }
+ if(a.startsWith('student-exam:')){
+  examId=decodeURIComponent(a.slice(13));
+  render();
+  $('#student-analysis')?.focus();
+  return;
+ }
+ if(a.startsWith('student-items:')){
+  const [,subject,id]=a.split(':');
+  detailSubject=subject;
+  view='subjectDetail';
+  showSubjectPerson(decodeURIComponent(id));
+  const details=$('.detail-items');
+  if(details){
+   details.open=true;
+   details.querySelector('summary')?.focus();
+  }
+  return;
+ }
  if(a.startsWith('advice-item:')){
   const [,id,subject,index]=a.split(':');
   $('#study-advice')?.close();
@@ -244,9 +344,9 @@ function action(a){try{
  if(a==='close-advice'){$('#study-advice')?.close();return}
  if(a.startsWith('detail:')){
   detailSubject=a.slice(7);view='subjectDetail';render();window.scrollTo(0,0);return
-}if(a.startsWith('detail-person:')){showSubjectPerson(decodeURIComponent(a.slice(14)));return}if(a.startsWith('hw-')){homeworkAction(a);return}if(a.startsWith('view-')){view=a.slice(5);render();window.scrollTo(0,0)}else if(a.startsWith('student:')){studentId=decodeURIComponent(a.slice(8));view='students';render()}else if(a==='view-subjects'){view='subjects';render()}else if(a.startsWith('rename-exam:')){const id=decodeURIComponent(a.slice(12)),item=book.exams.find(ex=>ex.id===id);if(!item)throw Error('找不到这场考试');draft={id,name:item.name};modal='rename';render()}else if(a.startsWith('open-'))open(a.slice(5));else if(a==='close'){modal='';render()}else if(a==='save-scores')saveScores();else if(a==='template'){const e=exam();download('2604-'+e.name.replace(/[\\/:*?"<>|]/g,'_')+'-成绩模板.csv','\uFEFF学号,姓名,'+subj(e).join(',')+'\r\n','text/csv;charset=utf-8')}else if(a==='import-file'){const pasted=$('#csv-text').value.trim();if(pasted)importCSV(pasted);else if(draft.scoreTable)importScoreTable(draft.scoreTable);else throw Error('请先选择 Excel / CSV 文件，或粘贴 CSV 内容')}else if(a.startsWith('move-exam:')){const [,encoded,direction]=a.split(':');moveExam(decodeURIComponent(encoded),direction)}else if(a==='backup')download('2604学情完整备份-'+new Date().toLocaleDateString('en-CA')+'.json',JSON.stringify(book,null,2),'application/json');else if(a==='restore-published'){draft=publishedBook();validate(draft);validateHomework(draft);modal='restore';render()}else if(a==='confirm-restore'){persist(draft);examId=sorted().at(-1)?.id||'';studentId=book.students[0]?.id||'';render()}else if(a==='demo')example();else if(a==='leave-demo'){demo=false;book=EMPTY();notice='';init()}else if(a==='print')printStudents();else if(a==='print-all')printStudents(true)}catch(err){fail(err)}}
+}if(a.startsWith('detail-person:')){showSubjectPerson(decodeURIComponent(a.slice(14)));return}if(a.startsWith('hw-')){homeworkAction(a);return}if(a.startsWith('view-')){view=a.slice(5);render();window.scrollTo(0,0)}else if(a==='view-subjects'){view='subjects';render()}else if(a.startsWith('rename-exam:')){const id=decodeURIComponent(a.slice(12)),item=book.exams.find(ex=>ex.id===id);if(!item)throw Error('找不到这场考试');draft={id,name:item.name};modal='rename';render()}else if(a.startsWith('open-'))open(a.slice(5));else if(a==='close'){modal='';render()}else if(a==='save-scores')saveScores();else if(a==='template'){const e=exam();download('2604-'+e.name.replace(/[\\/:*?"<>|]/g,'_')+'-成绩模板.csv','\uFEFF学号,姓名,'+subj(e).join(',')+'\r\n','text/csv;charset=utf-8')}else if(a==='import-file'){const pasted=$('#csv-text').value.trim();if(pasted)importCSV(pasted);else if(draft.scoreTable)importScoreTable(draft.scoreTable);else throw Error('请先选择 Excel / CSV 文件，或粘贴 CSV 内容')}else if(a.startsWith('move-exam:')){const [,encoded,direction]=a.split(':');moveExam(decodeURIComponent(encoded),direction)}else if(a==='backup')download('2604学情完整备份-'+new Date().toLocaleDateString('en-CA')+'.json',JSON.stringify(book,null,2),'application/json');else if(a==='restore-published'){draft=publishedBook();validate(draft);validateHomework(draft);modal='restore';render()}else if(a==='confirm-restore'){persist(draft);examId=sorted().at(-1)?.id||'';studentId=book.students[0]?.id||'';render()}else if(a==='demo')example();else if(a==='leave-demo'){demo=false;book=EMPTY();notice='';init()}else if(a==='print')printStudents();else if(a==='print-all')printStudents(true)}catch(err){fail(err)}}
 document.addEventListener('click',ev=>{const target=ev.target.closest('[data-action]');if(target)action(target.dataset.action);else if(ev.target.id==='overlay'){modal='';render()}});
-document.addEventListener('change',async ev=>{const t=ev.target;try{if(t.id==='grading-mode'){const fields=$('#grading-thresholds');fields.hidden=fields.disabled=t.value==='legacy'}else if(t.id==='detail-person'){showSubjectPerson(t.value)}else if(t.id==='exam-select'){examId=t.value;render()}else if(t.id==='student-select'){studentId=t.value;render()}else if(t.id==='homework-month'){homeworkMonth=t.value;render();$('#homework-month').focus()}else if(t.id==='homework-subject'){homeworkSubject=t.value;render();$('#homework-subject').focus()}else if(t.id==='homework-status'){homeworkStatus=t.value;render();$('#homework-status').focus()}else if(t.id==='homework-file'){const f=t.files?.[0];if(!f)return;const parsed=JSON.parse(await f.text());const incoming={students:parsed.students,exams:[],scores:{},homework:parsed.homework};if(parsed.format!=='ming-homework-2604-v1')throw Error('作业导入文件格式不正确');validate(incoming);validateHomework(incoming);draft.importData=parsed;$('#homework-file-summary').textContent=`已识别 ${parsed.students.length} 位学生、${parsed.homework.assignments.length} 个作业项目。确认后导入。`}else if(t.id==='kind'){draft.kind=t.value;$('#maxgrid').innerHTML=maxFields()}else if(t.id==='score-file'){await readScoreFile(t.files?.[0])}else if(t.id==='roster-file'){await importRosterFile(t.files?.[0])}else if(t.id==='restore-file'){const f=t.files?.[0];if(!f)return;const parsed=JSON.parse(await f.text());validate(parsed);draft=parsed;modal='restore';render()}}catch(err){fail(err)}});
+document.addEventListener('change',async ev=>{const t=ev.target;try{if(t.id==='score-order'){scoreOrder=t.value;render();$('#score-order').focus()}else if(t.id==='grading-mode'){const fields=$('#grading-thresholds');fields.hidden=fields.disabled=t.value==='legacy'}else if(t.id==='detail-person'){showSubjectPerson(t.value)}else if(t.id==='exam-select'){examId=t.value;render()}else if(t.id==='student-select'){studentId=t.value;render();$('#student-select').focus()}else if(t.id==='homework-month'){homeworkMonth=t.value;render();$('#homework-month').focus()}else if(t.id==='homework-subject'){homeworkSubject=t.value;render();$('#homework-subject').focus()}else if(t.id==='homework-status'){homeworkStatus=t.value;render();$('#homework-status').focus()}else if(t.id==='homework-file'){const f=t.files?.[0];if(!f)return;const parsed=JSON.parse(await f.text());const incoming={students:parsed.students,exams:[],scores:{},homework:parsed.homework};if(parsed.format!=='ming-homework-2604-v1')throw Error('作业导入文件格式不正确');validate(incoming);validateHomework(incoming);draft.importData=parsed;$('#homework-file-summary').textContent=`已识别 ${parsed.students.length} 位学生、${parsed.homework.assignments.length} 个作业项目。确认后导入。`}else if(t.id==='kind'){draft.kind=t.value;$('#maxgrid').innerHTML=maxFields()}else if(t.id==='score-file'){await readScoreFile(t.files?.[0])}else if(t.id==='roster-file'){await importRosterFile(t.files?.[0])}else if(t.id==='restore-file'){const f=t.files?.[0];if(!f)return;const parsed=JSON.parse(await f.text());validate(parsed);draft=parsed;modal='restore';render()}}catch(err){fail(err)}});
 document.addEventListener('input',ev=>{if(ev.target.id==='search'||ev.target.id==='homework-search'){const hw=ev.target.id==='homework-search',pos=ev.target.selectionStart;if(hw)homeworkSearch=ev.target.value;else search=ev.target.value;render();const input=$(hw?'#homework-search':'#search');input.focus();input.setSelectionRange(pos,pos)}});
 document.addEventListener('submit',ev=>{ev.preventDefault();try{if(homeworkSubmit(ev.target))return;if(ev.target.id==='grading-form'){saveExamGrades(ev.target)}else if(ev.target.id==='rename-form'){const name=String(new FormData(ev.target).get('name')||'').trim();if(!name)throw Error('考试名称不能为空');if(book.exams.some(ex=>ex.id!==draft.id&&ex.name===name))throw Error('已有同名考试，请使用不同名称');const next=deep(book),item=next.exams.find(ex=>ex.id===draft.id);if(!item)throw Error('找不到这场考试');item.name=name;persist(next)}else if(ev.target.id==='exam-form'){const f=new FormData(ev.target),max={...draft.max};document.querySelectorAll('[data-max]').forEach(i=>max[i.dataset.max]=Number(i.value));const e={id:draft.id,name:String(f.get('name')).trim(),date:String(f.get('date')),kind:String(f.get('kind')),max,grading:{mode:'rate',thresholds:[...DEFAULT_GRADE_RATES]}};const ordered=sorted();const pos=ordered.filter(x=>x.date<=e.date).length;ordered.splice(pos,0,e);ordered.forEach((x,i)=>x.order=i+1);persist({...book,exams:ordered});examId=e.id;render()}else if(ev.target.id==='student-form'){const f=new FormData(ev.target),st={id:String(f.get('id')).trim(),name:String(f.get('name')).trim()};persist({...book,students:[...book.students,st]});studentId=st.id;render()}}catch(err){fail(err)}});
 window.MingGrades={getBook:()=>deep(book),validate,parseCSV,total,rate};init();
