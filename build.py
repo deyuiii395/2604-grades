@@ -18,7 +18,7 @@ elif args.backup != root/'published-book.json':
     raise FileNotFoundError(args.backup)
 css=(root/'style.css').read_text()
 app=(root/'app.js').read_text()
-modules = '\n'.join((root/name).read_text() for name in ('homework.js','published-exams.js','subject-detail.js'))
+modules = '\n'.join((root/name).read_text() for name in ('homework.js','published-exams.js','subject-detail.js','advice-practice.js','advice.js'))
 app=app.replace('window.MingGrades=',modules+'\nwindow.MingGrades=',1)
 js=(root/'vendor/fflate.js').read_text()+'\n'+(root/'excel.js').read_text()+'\n'+app
 emblem=base64.b64encode((root/'emblem.png').read_bytes()).decode()

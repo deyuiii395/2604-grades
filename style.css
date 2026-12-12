@@ -198,3 +198,27 @@
 .person-subject:focus{outline:2px solid #80a18f;outline-offset:2px}
 @media screen and (max-width:1050px){.detail-changes{grid-template-columns:1fr;gap:0}}
 @media screen and (max-width:600px){.subject-detail .card{padding:14px}.person-subject .sectionhead,.detail-overview{align-items:flex-start;flex-wrap:wrap}.subject-detail td,.subject-detail th{padding:8px}.detail-changes .card{margin-bottom:12px}}
+
+.study-dialog {
+  width: min(38rem, calc(100% - 2rem));
+  max-height: 85vh;
+  max-height: 85dvh;
+  border: 1px solid #dce5df;
+  color: #253e35;
+}
+.study-dialog::backdrop { background: #142d236b; }
+.study-dialog .sectionhead { align-items: flex-start; gap: 1rem; }
+.study-dialog .sectionhead p { margin-bottom: .25rem; color: #506b5d; }
+.study-dialog dl { margin: 1.2rem 0 0; }
+.study-dialog dt {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e3eae3;
+  font-weight: 650;
+}
+.study-dialog dd { margin: .35rem 0 0; line-height: 1.75; overflow-wrap: anywhere; }
+.advice-link { min-height: 32px; text-decoration: underline; text-underline-offset: 3px; }
+@media screen and (max-width:700px) {
+  .advice-column { position: sticky; right: 0; padding: 6px 8px; background: white; box-shadow: -1px 0 #dce5df; }
+  .advice-link { min-height: 40px; }
+}
