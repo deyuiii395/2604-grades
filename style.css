@@ -175,3 +175,26 @@
 .hw-assignments .card{margin:20px 0 0;padding:0;border:0}
 .hw-danger{margin-left:10px;color:#a24132;border-color:#e8c8c0}
 @media(max-width:700px){.hw-toolbar .muted{width:100%;margin-left:0}.hw-filter{width:100%}}
+
+.subject-menu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.subject-menu button{min-height:38px}
+.subject-detail{font-variant-numeric:tabular-nums}
+.subject-detail p{line-height:1.7}
+.detail-overview{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.detail-overview h2{margin:0 0 5px}
+.detail-overview p{margin:0;color:#53695c}
+.detail-note{margin:16px 0;color:#52665c;font-size:13px}
+.detail-changes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.detail-change{padding:18px}
+.detail-change .tablewrap{margin:0}
+.detail-change td,.detail-change th{padding:10px 6px}
+.detail-change table{font-size:12px}
+.subject-detail .linkbutton{text-decoration:underline;text-underline-offset:3px}
+.detail-down{color:#99482d}
+.detail-up{color:#247458}
+.detail-readout{padding:12px 15px;background:#edf4ef;border-radius:8px}
+.detail-items summary{color:#2d715b;cursor:pointer;font-weight:600}
+.person-subject h4{margin-bottom:6px}
+.person-subject:focus{outline:2px solid #80a18f;outline-offset:2px}
+@media screen and (max-width:1050px){.detail-changes{grid-template-columns:1fr;gap:0}}
+@media screen and (max-width:600px){.subject-detail .card{padding:14px}.person-subject .sectionhead,.detail-overview{align-items:flex-start;flex-wrap:wrap}.subject-detail td,.subject-detail th{padding:8px}.detail-changes .card{margin-bottom:12px}}
