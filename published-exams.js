@@ -33,6 +33,7 @@ function mergePublishedExams(saved, published) {
   } else if (exam.name === source.previousName) {
    exam.name = source.name;
   }
+  if (exam.grading === undefined && source.grading) exam.grading = source.grading;
   if (exam.kind !== source.kind || subj(source).some(s => exam.max[s] !== source.max[s])) {
    throw Error('本机考试满分或类型与发布记录不一致：' + exam.name);
   }

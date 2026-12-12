@@ -41,18 +41,99 @@ function validateHomework(b){
  for(const a of h.assignments){if(!a||typeof a.id!=='string'||!a.id||a.id.length>120||ids.has(a.id)||!HOMEWORK_SUBJECTS.includes(a.subject)||!validHomeworkDate(a.date)||typeof a.label!=='string'||a.label.length>80||typeof a.title!=='string'||!a.title.trim()||a.title.length>120||typeof (a.source||'')!=='string'||String(a.source||'').length>180||a.page!=null&&(!Number.isInteger(a.page)||a.page<1||a.page>999))throw Error('作业项目内容或日期无效');ids.add(a.id)}
  for(const [key,mark] of Object.entries(h.marks)){const split=key.lastIndexOf('|'),aid=key.slice(0,split),sid=key.slice(split+1);if(split<1||!ids.has(aid)||!students.has(sid)||!mark||!Object.hasOwn(HOMEWORK_STATUSES,mark.status)||typeof mark.raw!=='string'||mark.raw.length>120||typeof mark.note!=='string'||mark.note.length>500)throw Error('作业逐次记录与学生或项目不匹配')}
 }
-function homeworkAssignments(){return [...homework().assignments].filter(a=>homeworkSubject==='全部'||a.subject===homeworkSubject).sort((a,b)=>a.date.localeCompare(b.date)||a.subject.localeCompare(b.subject)||a.label.localeCompare(b.label,'zh-CN'))}
+let homeworkMonth = null;
+let homeworkStatus = 'all';
+
+function homeworkAssignments(month) {
+ return homework().assignments
+  .filter(item => (!month || item.date.startsWith(month)) && (homeworkSubject==='全部' || item.subject===homeworkSubject))
+  .sort((a,b) => b.date.localeCompare(a.date) || a.subject.localeCompare(b.subject) || a.label.localeCompare(b.label,'zh-CN'));
+}
+
 function homeworkMark(aid,sid){return homework().marks[aid+'|'+sid]||{status:'unrecorded',raw:'',note:''}}
-function homeworkCount(sid,subject){const selected=homework().assignments.filter(a=>!a.referenceOnly&&(subject==='全部'||a.subject===subject));return selected.reduce((n,a)=>{const status=homeworkMark(a.id,sid).status;if(status==='excellent')n.excellent++;else if(status==='missing')n.missing++;else if(status==='review')n.review++;return n},{excellent:0,missing:0,review:0})}
+
+function homeworkCount(sid,assignments) {
+ const counts = {excellent:0,missing:0,review:0};
+ for (const item of assignments) {
+  if (item.referenceOnly) continue;
+  const {status} = homeworkMark(item.id,sid);
+  if (Object.hasOwn(counts,status)) counts[status]++;
+ }
+ return counts;
+}
+
 function homeworkStatusTag(status){return `<span class="hw-status hw-${status}">${HOMEWORK_STATUSES[status]}</span>`}
-function homeworkView(){
- const all=homework().assignments,selected=homeworkAssignments(),students=book.students.filter(s=>(s.name+s.id).includes(homeworkSearch)),st=book.students.find(s=>s.id===homeworkStudentId)||book.students[0],totals=book.students.reduce((n,s)=>{const c=homeworkCount(s.id,homeworkSubject);n.excellent+=c.excellent;n.missing+=c.missing;n.review+=c.review;return n},{excellent:0,missing:0,review:0});
- const filters=`<label class="hw-filter">学科 <select id="homework-subject"><option>全部</option>${HOMEWORK_SUBJECTS.map(s=>`<option ${homeworkSubject===s?'selected':''}>${s}</option>`).join('')}</select></label>`;
- const summary=`<div class="metrics hw-metrics">${metric('登记项目',selected.length,homeworkSubject==='全部'?'全部学科':'当前学科')}${metric('优秀记录',totals.excellent,'逐次记录合计')}${metric('缺交记录',totals.missing,'可点开核对具体日期')}${metric('待核记录',totals.review,'不计入优秀或缺交')}</div>`;
- const list=card(head('按学生查看',filters)+`<p class="muted">次数由逐次状态自动计算。待核、未登记以及标注“分数核对”的项目不计入汇总。</p><input id="homework-search" type="search" aria-label="搜索学生作业" placeholder="搜索姓名或学号…" value="${esc(homeworkSearch)}"><div class="tablewrap"><table><thead><tr><th>学号</th><th>姓名</th><th>优秀</th><th>缺交</th><th>待核</th><th>明细</th></tr></thead><tbody>${students.map(s=>{const c=homeworkCount(s.id,homeworkSubject);return `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${c.excellent}</td><td><strong>${c.missing}</strong></td><td>${c.review}</td><td>${button('查看','hw-student:'+encodeURIComponent(s.id),'linkbutton')}</td></tr>`}).join('')||'<tr><td colspan="6">没有匹配的学生</td></tr>'}</tbody></table></div>`);
- let detail=card(head('逐次明细',st?`<select id="homework-student" aria-label="选择作业学生">${book.students.map(s=>`<option value="${esc(s.id)}" ${st.id===s.id?'selected':''}>${esc(s.id)} · ${esc(s.name)}</option>`).join('')}</select>`:'')+(st?(()=>{const c=homeworkCount(st.id,homeworkSubject),missing=selected.filter(a=>!a.referenceOnly&&homeworkMark(a.id,st.id).status==='missing');return `<div class="hw-person"><b>${esc(st.name)}</b><span>优秀 ${c.excellent} 次 · 缺交 ${c.missing} 次 · 待核 ${c.review} 次</span></div><div class="hw-missing-list"><h4>缺交的具体记录</h4>${missing.length?`<ol>${missing.map(a=>{const mark=homeworkMark(a.id,st.id);return `<li><span>${esc(a.date)} · ${esc(a.subject)} · ${esc(a.label)} · ${esc(a.title)}${a.source?`<small>来源：${esc(a.source)}${a.page?' 第'+a.page+'页':''}</small>`:''}${mark.raw?`<small>统计标记：${esc(mark.raw)}</small>`:''}</span>${button('修改','hw-mark:'+encodeURIComponent(a.id)+':'+encodeURIComponent(st.id),'linkbutton')}</li>`}).join('')}</ol>`:'<p class="muted">当前筛选范围没有缺交记录。</p>'}</div><div class="tablewrap"><table><thead><tr><th>日期／次数</th><th>学科与作业</th><th>状态</th><th>统计标记／备注</th><th>来源</th><th>操作</th></tr></thead><tbody>${selected.map(a=>{const m=homeworkMark(a.id,st.id);return `<tr><td>${esc(a.date)}<small>${esc(a.label)}</small></td><td>${esc(a.subject)}<small>${esc(a.title)}</small></td><td>${homeworkStatusTag(m.status)}</td><td>${esc(m.raw||'—')}${m.note?`<small>${esc(m.note)}</small>`:''}</td><td>${a.source?`${esc(a.source)}${a.page?' · 第'+a.page+'页':''}`:'—'}</td><td>${button('修改','hw-mark:'+encodeURIComponent(a.id)+':'+encodeURIComponent(st.id),'linkbutton')}</td></tr>`}).join('')||'<tr><td colspan="6">暂无作业项目。可新增项目或导入逐次记录。</td></tr>'}</tbody></table></div>`})():'<p>请先导入学生名册或作业记录。</p>'));
- const assignments=card(head('作业项目',button('新增作业项目','hw-add-assignment'))+`<p class="muted">每个项目对应一次作业登记。可改日期、标题与来源；学生状态在逐次明细中修改。</p><div class="tablewrap"><table><thead><tr><th>日期</th><th>学科</th><th>作业</th><th>优秀</th><th>缺交</th><th>来源</th><th>操作</th></tr></thead><tbody>${selected.map(a=>{const counts=a.referenceOnly?{excellent:'—',missing:'—'}:book.students.reduce((n,s)=>{const status=homeworkMark(a.id,s.id).status;if(status==='excellent')n.excellent++;if(status==='missing')n.missing++;return n},{excellent:0,missing:0});return `<tr><td>${esc(a.date)}<small>${esc(a.label)}</small></td><td>${esc(a.subject)}</td><td>${esc(a.title)}</td><td>${counts.excellent}</td><td>${counts.missing}</td><td>${esc(a.source||'—')}${a.page?' · 第'+a.page+'页':''}</td><td>${button('编辑','hw-assignment:'+encodeURIComponent(a.id),'linkbutton')}</td></tr>`}).join('')||'<tr><td colspan="7">暂无项目</td></tr>'}</tbody></table></div>`);
- return `<div class="notice">对作业记录的修改保存在当前浏览器。换设备时，可在“数据管理”下载和恢复完整备份。</div><div class="hw-toolbar">${button('导入逐次记录 JSON','hw-import')}${button('新增作业项目','hw-add-assignment','primary')}<span class="muted">已存 ${all.length} 项 · ${book.students.length} 位学生</span></div>${summary}${list}${detail}<details class="card hw-assignments"><summary>查看和编辑作业项目（${selected.length}）</summary>${assignments}</details>`;
+
+function homeworkFilters(months,month) {
+ const options = (items,selected) => items.map(([value,label]) => `<option value="${esc(value)}" ${value===selected?'selected':''}>${esc(label)}</option>`).join('');
+ return `<div class="hw-filters">
+  <label>月份<select id="homework-month">${options([['','全部月份'],...months.map(item=>[item,item.replace('-',' 年 ')+' 月'])],month)}</select></label>
+  <label>学科<select id="homework-subject">${options(['全部',...HOMEWORK_SUBJECTS].map(item=>[item,item]),homeworkSubject)}</select></label>
+  <label>跟进状态<select id="homework-status">${options([['all','全部状态'],['missing','只看缺交'],['review','只看待核']],homeworkStatus)}</select></label>
+ </div>`;
+}
+
+function homeworkPersonView(person, assignments, counts) {
+ const items = assignments.filter(item => homeworkStatus==='all' ||
+  (!item.referenceOnly && homeworkMark(item.id,person.id).status===homeworkStatus));
+ const entries = items.map(item => {
+  const mark = homeworkMark(item.id,person.id);
+  return `<li><div><time>${esc(item.date)}</time> · ${esc(item.subject)}${item.label?' · '+esc(item.label):''}</div>
+   <strong>${esc(item.title)}</strong>
+   <div class="hw-entry-meta">${homeworkStatusTag(mark.status)}${item.referenceOnly?'<small>分数核对</small>':''}
+   ${mark.raw?`<small>原标记 ${esc(mark.raw)}</small>`:''}</div>${mark.note?`<p>${esc(mark.note)}</p>`:''}
+   ${item.source?`<small>${esc(item.source)}${item.page?' · 第'+item.page+'页':''}</small>`:''}
+   ${button('修改','hw-mark:'+esc(encodeURIComponent(item.id))+':'+esc(encodeURIComponent(person.id)),'linkbutton')}</li>`;
+ });
+ return `<section class="card hw-detail" id="homework-person-panel" tabindex="-1">${head(esc(person.name)+'的逐次记录')}
+  <p class="muted">优秀 ${counts.excellent} 次 · 缺交 ${counts.missing} 次 · 待核 ${counts.review} 次</p>
+  ${entries.length?`<ol class="hw-entries">${entries.join('')}</ol>`:'<p>当前筛选范围没有符合条件的记录。</p>'}</section>`;
+}
+
+function homeworkAssignmentList(assignments) {
+ const rows = assignments.map(item => {
+  let excellent=0, missing=0;
+  if (!item.referenceOnly) {
+   for (const student of book.students) {
+    const {status}=homeworkMark(item.id,student.id);
+    if (status==='excellent') excellent++;
+    if (status==='missing') missing++;
+   }
+  }
+  return [esc(item.date)+(item.label?`<small>${esc(item.label)}</small>`:''),esc(item.subject),esc(item.title),item.referenceOnly?'—':excellent,
+   item.referenceOnly?'—':missing,esc(item.source||'—')+(item.page?' · 第'+item.page+'页':''),
+   button('编辑','hw-assignment:'+esc(encodeURIComponent(item.id)),'linkbutton')];
+ });
+ const controls = `<div class="hw-toolbar">${button('导入逐次记录 JSON','hw-import')}${button('新增作业项目','hw-add-assignment','primary')}</div>`;
+ return `<details class="card hw-assignments"><summary>作业项目与导入（当前筛选 ${assignments.length} 项）</summary>
+  ${controls}<p class="muted">修改保存在当前浏览器。可从“数据管理”下载完整备份。</p>
+  ${rows.length?subjectTable(['日期','学科','作业','优秀','缺交','来源','操作'],rows,'作业项目'):'<p>当前月份和学科没有作业项目。</p>'}</details>`;
+}
+
+function homeworkView() {
+ const months = [...new Set(homework().assignments.map(item=>item.date.slice(0,7)))].sort().reverse();
+ const month = homeworkMonth ?? months[0] ?? '';
+ const assignments = homeworkAssignments(month);
+ const counts = new Map(book.students.map(student=>[student.id,homeworkCount(student.id,assignments)]));
+ const totals = {excellent:0,missing:0,review:0};
+ for (const count of counts.values()) for (const key of Object.keys(totals)) totals[key]+=count[key];
+ const students = sortedStudents().filter(student=>
+  (student.name+student.id).includes(homeworkSearch.trim()) &&
+  (homeworkStatus==='all' || counts.get(student.id)[homeworkStatus]>0)
+ );
+ const status = homeworkStatus==='all' ? null : homeworkStatus;
+ if (status) students.sort((a,b)=>counts.get(b.id)[status]-counts.get(a.id)[status]);
+ const rows = students.map(student=>{
+  const count=counts.get(student.id);
+  return [button(esc(student.name),'hw-student:'+esc(encodeURIComponent(student.id)),'linkbutton'),
+   count.excellent,count.missing,count.review,button('查看日期','hw-student:'+esc(encodeURIComponent(student.id)),'linkbutton')];
+ });
+ const person = book.students.find(student=>student.id===homeworkStudentId);
+ const filters = card(homeworkFilters(months,month)+`<p class="hw-totals">${assignments.length} 项登记 · ${totals.excellent} 次优秀 · ${totals.missing} 次缺交 · ${totals.review} 次待核</p>`,'hw-filter-panel');
+ const list = card(head('按学生查看',`<span class="muted">${students.length} 人</span>`)+
+  `<input id="homework-search" type="search" aria-label="搜索学生作业" placeholder="搜索姓名或学号…" value="${esc(homeworkSearch)}">
+   ${rows.length?subjectTable(['姓名','优秀','缺交','待核','明细'],rows,'学生作业汇总'):'<p>没有匹配的学生。</p>'}`,'hw-student-list');
+ return filters+list+(person ? homeworkPersonView(person,assignments,counts.get(person.id)) : '')+homeworkAssignmentList(assignments);
 }
 function homeworkModal(){
  if(modal==='homework-mark'){const a=homework().assignments.find(x=>x.id===draft.aid),s=book.students.find(x=>x.id===draft.sid);return `<form id="homework-mark-form"><p>${esc(s?.name)} · ${esc(a?.subject)} · ${esc(a?.date)} · ${esc(a?.label)}</p><p class="muted">${esc(a?.title)}${a?.source?' · '+esc(a.source)+(a.page?' 第'+a.page+'页':''):''}</p><label>状态<select name="status">${Object.entries(HOMEWORK_STATUSES).map(([key,label])=>`<option value="${key}" ${draft.status===key?'selected':''}>${label}</option>`).join('')}</select></label><label>登记／统计标记<input name="raw" maxlength="120" value="${esc(draft.raw)}" placeholder="例如：A、空白、缺、补"></label><label>核对备注<textarea name="note" rows="3" maxlength="500">${esc(draft.note)}</textarea></label><p class="muted">改动会更新该生汇总次数，并写入完整 JSON 备份。</p><button class="primary">保存这次记录</button></form>`}
@@ -67,7 +148,14 @@ function homeworkAction(a){
  if(a==='hw-confirm-import'){if(!draft?.importData)throw Error('请先选择 JSON 文件');homeworkImport(draft.importData);return}
  if(a==='hw-add-assignment'){draft={existing:false,id:uid(),subject:homeworkSubject==='全部'?'语文':homeworkSubject,date:new Date().toLocaleDateString('en-CA'),label:'',title:'',source:'',page:null};modal='homework-assignment';render();return}
  if(a.startsWith('hw-assignment:')){const id=decodeURIComponent(a.slice(14)),item=homework().assignments.find(x=>x.id===id);if(!item)throw Error('找不到作业项目');draft={...item,existing:true};modal='homework-assignment';render();return}
- if(a.startsWith('hw-student:')){homeworkStudentId=decodeURIComponent(a.slice(11));render();return}
+ if(a.startsWith('hw-student:')){
+  homeworkStudentId=decodeURIComponent(a.slice(11));
+  render();
+  const panel=$('#homework-person-panel');
+  panel?.focus({preventScroll:true});
+  panel?.scrollIntoView({block:'start'});
+  return;
+ }
  if(a.startsWith('hw-mark:')){const [aid,sid]=a.slice(8).split(':').map(decodeURIComponent);homeworkOpenMark(aid,sid);return}
  if(a==='hw-delete-assignment'){if(!draft?.existing)return;if(!confirm('确定删除这次作业及所有学生在这次作业的记录吗？请先下载备份。'))return;const next=deep(book);next.homework.assignments=next.homework.assignments.filter(x=>x.id!==draft.id);for(const key of Object.keys(next.homework.marks))if(key.startsWith(draft.id+'|'))delete next.homework.marks[key];persist(next);return}
 }

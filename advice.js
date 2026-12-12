@@ -64,7 +64,7 @@ function adviceItemFocus(exam, subject, own, peers) {
     const mark = marks[index];
     const average = canCompare ? adviceMean(peerMarks.map(values => values[index])) : null;
     const gap = average === null ? 0 : adviceNumber(average - mark);
-    return {...question, mark, average, gap};
+    return {...question, index, mark, average, gap};
   });
   // A large item is useful to review when it accounts for a substantial gap.
   const scale = (gap, max) => max > 0 ? gap ** 2 / max : gap;
@@ -75,8 +75,7 @@ function adviceItemFocus(exam, subject, own, peers) {
   return byGroup[0] || byLoss[0] || items.find(item => item.max === null && item.mark === 0) || null;
 }
 
-function adviceNext(exam, own, peers, subject) {
-  const item = adviceItemFocus(exam, subject, own, peers);
+function adviceNext(exam, subject, item) {
   if (!item) return '优先复盘' + subject + '。从原卷挑一道失分题，独立重做，按批改结果补齐漏写的步骤或依据。';
   const label = adviceLabel(item.label);
   const ownMark = item.max === null ? item.mark + '分' : item.mark + '/' + item.max + '分';
@@ -123,9 +122,11 @@ function buildStudyAdvice(book, exam, student) {
     ? below.map(row => row.subject + '低' + Math.abs(row.gap) + '分').join('、') + '。先缩小' + focus.subject + '的分差。'
     : available.room > 0 ? '三科均达到同组均分，' + available.subject + '卷面还有' + adviceNumber(available.room) + '分提升空间。'
       : '本次三科均获满分。';
-  const next = focus.room > 0 ? adviceNext(exam, own, peers, focus.subject)
+  const item = focus.room > 0 ? adviceItemFocus(exam, focus.subject, own, peers) : null;
+  const next = focus.room > 0 ? adviceNext(exam, focus.subject, item)
     : '保持当前得分，挑一道综合题复述解题过程，再独立完成一道同类新题。';
-  return {comparison, strength, weakness, next};
+  return {comparison, strength, weakness, next, peerRows:rows,
+    question:item ? {subject:focus.subject,index:item.index,label:adviceLabel(item.label)} : null};
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = {buildStudyAdvice};

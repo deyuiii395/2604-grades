@@ -224,3 +224,91 @@
   .advice-column { position: sticky; right: 0; padding: 6px 8px; background: white; box-shadow: -1px 0 #dce5df; }
   .advice-link { min-height: 40px; }
 }
+
+/* Exam summary and score browsing */
+.exam-summary-title { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+.exam-summary-title h2 { margin:0 0 4px; }
+.exam-summary-title time { color:#5b7368; }
+.exam-summary-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:18px; }
+.exam-summary-metrics .metric { padding:14px; background:#f1f7f3; }
+.exam-summary-metrics .metric strong { font-size:24px; }
+.overview-subjects { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.overview-subject { justify-content:space-between; align-items:flex-start; gap:10px; text-align:left; padding:12px; }
+.overview-subject span { display:grid; gap:4px; }
+.overview-subject small { color:#526e61; }
+.overview-change { text-align:right; }
+
+.score-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.score-toolbar #search { margin:0; }
+.score-toolbar button { padding:7px 10px; }
+.score-rules { margin:10px 0 14px; color:#466458; }
+.score-rules p { margin:.5rem 0; }
+.score-mobile { display:none; }
+.grading-thresholds { padding:12px; border:1px solid #dce5df; border-radius:9px; margin:16px 0; }
+.grading-thresholds[hidden] { display:none; }
+.study-dialog table { font-size:.95rem; }
+.study-dialog td, .study-dialog th { padding:6px 8px; }
+.focus-question td { background:#e5f3e9; font-weight:650; }
+
+.hw-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.hw-filters label { display:grid; gap:4px; font-weight:600; min-width:0; }
+.hw-filters select { width:100%; min-width:0; }
+.hw-totals { margin:12px 0 0; color:#415e50; }
+.hw-student-list .tablewrap { max-height:24rem; }
+.hw-student-list thead th { position:sticky; top:0; z-index:1; }
+.hw-student-list td, .hw-student-list th { padding:8px; }
+.hw-entries { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:10px; list-style:none; padding:0; margin:0; }
+.hw-entries li { position:relative; display:grid; align-content:start; gap:5px; padding:12px 52px 12px 12px; border:1px solid #e4ebe4; border-radius:9px; overflow-wrap:anywhere; }
+.hw-entries li p { margin:0; }
+.hw-entries li button { position:absolute; top:8px; right:8px; }
+.hw-entry-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.hw-entries small { color:#506b5d; }
+
+@media screen and (max-width:700px) {
+ .shell nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; overflow:visible; }
+ .shell nav button { justify-content:center; padding:7px 4px; min-height:34px; }
+ .shell main > header { height:30px; min-height:30px; justify-content:flex-end; }
+ .shell main > header > span:first-child { display:none; }
+ .shell .content .heading { margin-bottom:12px; gap:8px; }
+ .shell .content .heading > .actions { width:100%; min-width:0; }
+ .shell h1 { margin:0; font-size:1.55rem; }
+ .shell #exam-select { width:100%; max-width:100%; min-width:0; }
+ .exam-summary { padding:14px; }
+ .exam-summary-title h2 { font-size:1.2rem; }
+ .exam-summary-title button { padding:8px; }
+ .exam-summary-metrics { gap:5px; margin-top:12px; }
+ .exam-summary-metrics .metric { padding:8px; gap:3px; }
+ .exam-summary-metrics .metric strong { font-size:17px; }
+ .exam-summary-metrics .metric small { font-size:11px; }
+ .overview-subjects { grid-template-columns:1fr; gap:6px; }
+ .overview-subject { align-items:center; }
+ .overview-subject .overview-change { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; }
+ .overview-change strong { font-size:12px; }
+ .scores-panel { padding:12px; }
+ .score-toolbar #search { width:100%; }
+ .score-toolbar .actions { gap:5px; }
+ .score-desktop { display:none; }
+ .score-mobile { display:grid; gap:8px; padding:0; margin:0; list-style:none; }
+ .score-mobile > li { display:grid; gap:6px; padding:10px; border:1px solid #e0e8e2; border-radius:9px; }
+ .score-person { display:flex; align-items:center; gap:7px; }
+ .score-total { margin-left:auto; white-space:nowrap; }
+ .score-rank { min-width:24px; min-height:24px; display:grid; place-items:center; border-radius:5px; background:#edf5ef; }
+ .score-subjects { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+ .score-subjects > span { display:grid; gap:2px; padding:4px; background:#f2f7f3; border-radius:6px; }
+ .score-subjects small { display:inline; }
+ .score-subjects strong { font-size:15px; }
+ .score-subjects .grade-label { margin-left:4px; font-size:10px; }
+ .score-extras .score-subjects { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .score-row-actions { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+ .score-row-actions summary, .score-extras summary { color:#526e61; font-size:12px; }
+ .score-mobile .advice-link { min-height:28px; }
+ .hw-filter-panel, .hw-student-list, .hw-detail { padding:12px; }
+ .hw-filters { gap:4px; }
+ .hw-filters select { padding:6px 3px; font-size:12px; }
+ .hw-student-list td,.hw-student-list th { padding:6px; }
+ .view-settings .two { grid-template-columns:minmax(0,1fr); }
+ .view-settings .upload { width:100%; }
+ .view-settings .upload input { max-width:100%; }
+ .view-settings .order-row { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 10px; }
+ .view-settings .order-controls { grid-column:2; flex-wrap:wrap; }
+}

@@ -137,12 +137,25 @@ function subjectDetailView(exam) {
       value === null ? '—' : fmt(value/exam.max[subject]*100)+'%',signed(change,' 个百分点')];
   });
   const current = `<div class="detail-overview"><div><h2>${esc(exam.name)}</h2><p>${values.length} 份有效成绩 · 满分 ${exam.max[subject]} 分 · 班级均分 ${fmt(currentAverage)}</p></div>${button('返回学科分析','view-subjects')}</div>`;
+  const grading = CORE.includes(subject) ? `<p class="grade-note">${gradeSummary(exam,subject)}</p>` : '';
   const changes = `<p class="detail-note">${compareNote}进步、退步各展示变化幅度最大的十人以内。点击姓名可查看个人历次成绩和本次试卷。</p><div class="detail-changes">${subjectChanges(exam,subject,comparison,false)}${subjectChanges(exam,subject,comparison,true)}</div>`;
-  return `<div class="subject-detail">${subjectMenu(subjects,subject)}${current}${changes}${personSubjectHistory(exam,subject,person,history,comparison)}${card(head(subject+'历次班级情况')+subjectTable(['考试','有效人数','满分','班级平均分','平均得分率'],averages,'历次班级情况'))}${card(head('全班'+subject+'历次分数')+subjectTable(['学号','姓名',...history.map(item => esc(item.name)+'<small>满分 '+item.max[subject]+'</small>'),'本次得分率','较上次同科'],roster,'全班历次分数'))}</div>`;
+  return `<div class="subject-detail">${subjectMenu(subjects,subject)}${current}${grading}${changes}${personSubjectHistory(exam,subject,person,history,comparison)}${card(head(subject+'历次班级情况')+subjectTable(['考试','有效人数','满分','班级平均分','平均得分率'],averages,'历次班级情况'))}${card(head('全班'+subject+'历次分数')+subjectTable(['学号','姓名',...history.map(item => esc(item.name)+'<small>满分 '+item.max[subject]+'</small>'),'本次得分率','较上次同科'],roster,'全班历次分数'))}</div>`;
 }
 
-function showSubjectPerson(id) {
+function showSubjectPerson(id, questionIndex) {
   detailStudentId = id;
   render();
+  if (Number.isInteger(questionIndex) && questionIndex >= 0) {
+    const details = document.querySelector('.detail-items');
+    const row = details?.querySelectorAll('tbody tr')[questionIndex];
+    if (row) {
+      details.open = true;
+      row.classList.add('focus-question');
+      row.tabIndex = -1;
+      row.focus();
+      row.scrollIntoView({block:'center'});
+      return;
+    }
+  }
   document.getElementById('subject-person-panel')?.focus();
 }

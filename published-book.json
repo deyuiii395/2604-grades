@@ -251,6 +251,7 @@
       },
       "previousName": "七年级上期12月期中考试",
       "publishedRevision": "2026-12-third-v1",
+      "grading": {"mode": "rate", "thresholds": [90, 85, 75, 60, 45]},
       "items": {
         "语文": {
           "questions": [
