@@ -5,9 +5,11 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>
 function validate(b){if(!b||!Array.isArray(b.students)||!Array.isArray(b.exams)||!b.scores||typeof b.scores!=='object'||Array.isArray(b.scores))throw Error('备份数据格式不正确');if(b.students.length>500||b.exams.length>100)throw Error('最多支持500位学生和100场考试');for(const list of [b.students,b.exams]){const ids=new Set();for(const x of list){if(!x||typeof x.id!=='string'||!x.id.trim()||x.id.length>80||['__proto__','constructor','prototype'].includes(x.id)||typeof x.name!=='string'||!x.name.trim()||x.name.length>80||ids.has(x.id))throw Error('学号或考试编号重复、为空或无效');ids.add(x.id)}}for(const e of b.exams){if(e.order!==undefined&&(!Number.isInteger(e.order)||e.order<1||e.order>1000))throw Error('考试顺序无效');if(!['平时','期中','期末'].includes(e.kind)||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!Number.isFinite(Date.parse(e.date)))throw Error('考试类型或日期无效');for(const s of subj(e))if(!Number.isFinite(e.max?.[s])||e.max[s]<=0||e.max[s]>1000)throw Error('满分应为1至1000之间的数值')}for(const [eid,rows] of Object.entries(b.scores)){const e=b.exams.find(x=>x.id===eid);if(!e||!rows||typeof rows!=='object')throw Error('成绩对应的考试不存在');for(const [sid,scores] of Object.entries(rows)){if(!b.students.some(x=>x.id===sid)||!scores||typeof scores!=='object')throw Error('成绩对应的学生不存在');for(const [s,v] of Object.entries(scores))if(!subj(e).includes(s)||v!==null&&(!Number.isFinite(v)||v<0||v>e.max[s]))throw Error('存在超出满分范围或科目不匹配的成绩')}}validateExamItems(b)}
 function normalizeOrders(b){b.exams.sort((a,c)=>((a.order??9999)-(c.order??9999))||a.date.localeCompare(c.date)||a.name.localeCompare(c.name));b.exams.forEach((e,i)=>e.order=i+1)}
 function persist(next){validate(next);validateHomework(next);normalizeOrders(next);if(!demo){if(!storageOK)throw Error('当前浏览器禁止本地存储；请更换浏览器或允许本地文件存储');localStorage.setItem(KEY,JSON.stringify(next))}book=next;notice=demo?'演示数据只在当前页面有效，没有保存':'已保存在当前浏览器 · '+new Date().toLocaleTimeString('zh-CN');modal='';render()}
-function publishedBook(){
+function publishedBook(includeRelease=false){
  const source=document.getElementById('published-book');
- return source ? JSON.parse(source.textContent) : EMPTY();
+ const published=source ? JSON.parse(source.textContent) : EMPTY();
+ if(!includeRelease)delete published.homeworkRelease;
+ return published;
 }
 function init(){
  try{
@@ -28,6 +30,18 @@ function init(){
     }
    } catch (err) {
     notice='仍在使用本机记录，未能合并网站成绩：'+err.message;
+   }
+   try {
+    const updated = mergePublishedHomework(book, publishedBook(true));
+    if(updated){
+     validate(updated);
+     validateHomework(updated);
+     localStorage.setItem(KEY, JSON.stringify(updated));
+     book=updated;
+     notice=[notice,'已补入网站发布的作业记录。'].filter(Boolean).join(' ');
+    }
+   } catch (err) {
+    notice=[notice,'未能合并网站作业：'+err.message].filter(Boolean).join(' ');
    }
   }
  }catch(err){
